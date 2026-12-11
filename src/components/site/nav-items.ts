@@ -1,4 +1,4 @@
-import { Radio, Star, Trophy, type LucideIcon } from "lucide-react";
+import { Radio, Star, Ticket, Trophy, type LucideIcon } from "lucide-react";
 
 export type NavItem = {
   href: string;
@@ -17,4 +17,10 @@ export const NAV_ITEMS: NavItem[] = [
   },
   { href: "/ao-vivo", label: "Ao vivo", icon: Radio, match: (p) => p.startsWith("/ao-vivo") },
   { href: "/favoritos", label: "Favoritos", icon: Star, match: (p) => p.startsWith("/favoritos") },
+  {
+    href: "/apostas",
+    label: "Apostas",
+    icon: Ticket,
+    match: (p) => p.startsWith("/apostas") || p.startsWith("/extrato"),
+  },
 ];

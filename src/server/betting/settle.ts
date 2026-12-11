@@ -1,0 +1,166 @@
+/**
+ * Liquidação no banco. Roda "sob demanda" (ao montar o cabeçalho de quem está logado e em /apostas) e por cron
+ * (`/api/cron/settle`). Pode rodar duas vezes ao mesmo tempo sem pagar em dobro: cada escrita tem a condição de
+ * ainda estar pendente/aberta no próprio UPDATE.
+ */
+import "server-only";
+import type { PrismaClient } from "@/generated/prisma/client";
+import { settleBet, settleSelection, type LegResult } from "@/server/domain/betting/settle";
+import { finalOutcome, type Outcome } from "@/server/domain/events/outcome";
+import { eventStatusAt, type SportSlug } from "@/server/domain/events/status";
+import { runnerRating } from "@/server/domain/odds/markets";
+import { postEntry } from "@/server/wallet/wallet";
+
+const TX = { maxWait: 15_000, timeout: 15_000 };
+
+export type SettleReport = { events: number; bets: number };
+
+/**
+ * Resolve os eventos encerrados (pelo relógio) que têm apostas em aberto e liquida as apostas que dá para liquidar.
+ * Com `userId`, só olha as apostas dessa pessoa: é o que roda a cada página, então precisa ser barato.
+ */
+export async function settleDue(
+  db: PrismaClient,
+  now: Date,
+  opts: { userId?: string } = {},
+): Promise<SettleReport> {
+  const openBet = { status: "OPEN" as const, ...(opts.userId && { userId: opts.userId }) };
+
+  const events = await db.event.findMany({
+    where: {
+      startsAt: { lt: now },
+      markets: {
+        some: { selections: { some: { result: "PENDING", legs: { some: { bet: openBet } } } } },
+      },
+    },
+    include: {
+      competition: { select: { sport: { select: { slug: true } } } },
+      participants: { select: { role: true, participant: { select: { rating: true } } } },
+      runners: {
+        select: { id: true, number: true, scratched: true, horse: true, jockey: true },
+      },
+      markets: { include: { selections: { where: { result: "PENDING" } } } },
+    },
+  });
+
+  let settledEvents = 0;
+  for (const ev of events) {
+    const sportSlug = ev.competition.sport.slug as SportSlug;
+    if (eventStatusAt({ startsAt: ev.startsAt, status: ev.status, sportSlug }, now) !== "FINISHED")
+      continue;
+    const outcome = outcomeOf(ev, sportSlug);
+    if (!outcome) continue;
+
+    await db.$transaction(async (tx) => {
+      if (outcome.kind === "MATCH") {
+        await tx.event.update({
+          where: { id: ev.id },
+          data: { status: "FINISHED", homeScore: outcome.home, awayScore: outcome.away },
+        });
+      } else {
+        await tx.event.update({ where: { id: ev.id }, data: { status: "FINISHED" } });
+        for (const r of ev.runners) {
+          const pos = outcome.order.indexOf(r.number);
+          await tx.raceRunner.update({
+            where: { id: r.id },
+            data: { finishPos: pos < 0 ? null : pos + 1 },
+          });
+        }
+      }
+      for (const m of ev.markets) {
+        let allDone = true;
+        for (const s of m.selections) {
+          const result = settleSelection(m, s.code, outcome);
+          if (!result) {
+            allDone = false;
+            continue;
+          }
+          await tx.selection.updateMany({
+            where: { id: s.id, result: "PENDING" },
+            data: { result },
+          });
+        }
+        if (allDone) await tx.market.update({ where: { id: m.id }, data: { status: "SETTLED" } });
+      }
+    }, TX);
+    settledEvents++;
+  }
+
+  // Apostas abertas com alguma perna cuja seleção já tem resultado.
+  const bets = await db.bet.findMany({
+    where: { ...openBet, legs: { some: { selection: { result: { not: "PENDING" } } } } },
+    include: { legs: { include: { selection: { select: { result: true } } } } },
+  });
+
+  let settledBets = 0;
+  for (const bet of bets) {
+    const legs = bet.legs.map((l) => ({
+      id: l.id,
+      oddMilli: l.oddMilliAtPlacement,
+      result: l.selection.result as LegResult,
+      stored: l.result as LegResult,
+    }));
+    const settlement = settleBet({
+      kind: bet.kind,
+      systemSpec: bet.systemSpec,
+      stakeCents: bet.stakeCents,
+      legs,
+    });
+
+    const done = await db.$transaction(async (tx) => {
+      for (const l of legs)
+        if (l.result !== l.stored)
+          await tx.betLeg.update({ where: { id: l.id }, data: { result: l.result } });
+      if (!settlement) return false;
+
+      const claimed = await tx.bet.updateMany({
+        where: { id: bet.id, status: "OPEN" },
+        data: { status: settlement.status, returnCents: settlement.returnCents, settledAt: now },
+      });
+      if (claimed.count === 0) return false; // outra execução chegou antes
+      if (settlement.returnCents > 0) {
+        const wallet = await tx.wallet.findUniqueOrThrow({ where: { userId: bet.userId } });
+        await postEntry(tx, {
+          walletId: wallet.id,
+          type: settlement.status === "WON" ? "PAYOUT" : "REFUND",
+          amountCents: settlement.returnCents,
+          refType: "Bet",
+          refId: bet.id,
+        });
+      }
+      return true;
+    }, TX);
+    if (done) settledBets++;
+  }
+
+  return { events: settledEvents, bets: settledBets };
+}
+
+type EventForOutcome = {
+  simSeed: number;
+  participants: { role: string; participant: { rating: number } }[];
+  runners: {
+    number: number;
+    scratched: boolean;
+    horse: { rating: number };
+    jockey: { rating: number } | null;
+  }[];
+};
+
+/** Resultado final do evento a partir da semente e das forças gravadas (as mesmas que geraram as odds). */
+export function outcomeOf(ev: EventForOutcome, sportSlug: SportSlug): Outcome | null {
+  if (sportSlug === "turfe") {
+    const runners = ev.runners
+      .filter((r) => !r.scratched)
+      .map((r) => ({
+        number: r.number,
+        rating: runnerRating(r.horse.rating, r.jockey?.rating ?? null),
+      }));
+    return runners.length ? finalOutcome({ sportSlug, simSeed: ev.simSeed, runners }) : null;
+  }
+  const rating = (role: string) => ev.participants.find((p) => p.role === role)?.participant.rating;
+  const homeRating = rating("HOME");
+  const awayRating = rating("AWAY");
+  if (homeRating === undefined || awayRating === undefined) return null;
+  return finalOutcome({ sportSlug, simSeed: ev.simSeed, homeRating, awayRating });
+}

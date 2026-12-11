@@ -11,6 +11,13 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    projects: [
+      { test: { name: "unit", include: ["src/**/*.test.ts"], exclude: ["src/**/*.db.test.ts"] } },
+      {
+        // Testes de banco um arquivo por vez: o Postgres local (PGlite, D09) devolve resultado vazio com várias
+        // conexões ao mesmo tempo.
+        test: { name: "db", include: ["src/**/*.db.test.ts"], fileParallelism: false },
+      },
+    ],
   },
 });

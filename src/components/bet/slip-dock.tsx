@@ -1,7 +1,6 @@
 "use client";
 
 import { Ticket } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { Dialog } from "radix-ui";
 import { useState } from "react";
 import { formatOdd } from "@/lib/format";
@@ -13,7 +12,6 @@ type Props = { signedIn: boolean; balanceCents: number | null };
 
 /** Computador largo: coluna fixa à direita. */
 export function SlipPanel(props: Props) {
-  const router = useRouter();
   const slip = useSlip();
   return (
     <section
@@ -31,14 +29,13 @@ export function SlipPanel(props: Props) {
           </span>
         ) : null}
       </h2>
-      <BetSlip {...props} onPlaced={() => router.refresh()} />
+      <BetSlip {...props} />
     </section>
   );
 }
 
 /** Celular e tablet: barra flutuante acima das abas, que abre o bilhete numa folha de baixo. */
 export function SlipSheet(props: Props) {
-  const router = useRouter();
   const slip = useSlip();
   const [open, setOpen] = useState(false);
   const odd =
@@ -66,6 +63,10 @@ export function SlipSheet(props: Props) {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none" />
         <Dialog.Content
           aria-describedby={undefined}
+          // Link de dentro (Entrar, Minhas apostas) leva para outra página: a folha fecha junto.
+          onClickCapture={(e) => {
+            if ((e.target as HTMLElement).closest("a[href]")) setOpen(false);
+          }}
           className="fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-xl border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-overlay data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:slide-in-from-bottom motion-reduce:animate-none md:inset-x-auto md:right-4 md:bottom-4 md:w-96 md:rounded-xl md:border"
         >
           <div
@@ -80,12 +81,7 @@ export function SlipSheet(props: Props) {
               Fechar
             </Dialog.Close>
           </div>
-          <BetSlip
-            {...props}
-            onPlaced={() => {
-              router.refresh();
-            }}
-          />
+          <BetSlip {...props} />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

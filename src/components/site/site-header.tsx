@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { Logo } from "@/components/brand/logo";
@@ -8,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatCredits } from "@/lib/format";
 import { prisma } from "@/server/db/prisma";
 import { getSession } from "@/server/auth/session";
+import { settleDue } from "@/server/betting/settle";
 import { getBalanceCents } from "@/server/wallet/wallet";
 import { MainNav } from "./main-nav";
 
@@ -46,16 +48,25 @@ async function AccountArea() {
       </nav>
     );
   }
+  await connection();
+  // Liquida o que já acabou antes de mostrar o saldo: sem cron no dev, é aqui que o prêmio cai.
+  await settleDue(prisma, new Date(), { userId: session.user.id }).catch((e: unknown) =>
+    console.error("[liquidação]", e),
+  );
   const balance = await getBalanceCents(prisma, session.user.id);
   return (
     <div className="flex items-center gap-3">
-      <p className="flex flex-col items-end leading-tight">
+      <Link
+        href="/extrato"
+        className="flex flex-col items-end rounded-sm leading-tight hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
         <span className="text-xs text-fg-muted">Saldo</span>
         <span className="tabular font-mono text-base font-medium" data-testid="balance">
           {formatCredits(balance)}
           <span className="sr-only"> créditos</span>
         </span>
-      </p>
+        <span className="sr-only">, ver extrato</span>
+      </Link>
       <SignOutButton />
     </div>
   );

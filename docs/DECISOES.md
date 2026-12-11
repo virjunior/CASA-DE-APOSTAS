@@ -114,3 +114,18 @@ escada (passo 0,01 até 10, depois 0,05, 0,5, 1, 5), nunca a favor do apostador.
 - **Gancho `BetGuard`** em `placeBets` para os limites de jogo responsável (fase 12).
 - **Contas de teste** (`@teste.invalid`) são apagadas no fim dos E2E (`scripts/clean-test-users.mts`): com aposta no
   banco o seed se recusa a rodar.
+
+## D16 — Liquidação: resultado pela semente, sob demanda e por cron (11/12/2026)
+- **Resultado final** = função pura de (`simSeed`, forças dos lados) em `domain/events/outcome.ts`: Poisson no
+  futebol, normal no basquete, sets/mapas pelo Elo, Plackett-Luce no turfe. O placar sai primeiro; o simulador ao
+  vivo (fase 7) distribui os lances a partir dele, para o que se vê ao vivo terminar no mesmo resultado.
+- **Quando liquida:** ao montar o cabeçalho de quem está logado e ao abrir /apostas ou /extrato (só as apostas
+  daquela pessoa), e em `/api/cron/settle` (todas; protegido por `CRON_SECRET`, para o cron da Vercel). Só resolve
+  evento que tem aposta em aberto; os outros não precisam.
+- **Sem pagar duas vezes:** seleção só muda se ainda estiver `PENDING`, aposta só fecha se ainda estiver `OPEN`
+  (condição no UPDATE), e o crédito entra na mesma transação. Testado com duas liquidações em paralelo.
+- **Regras:** múltipla perde assim que uma perna perde; sistema espera todas as pernas. Linha de quarto (x,25/x,75)
+  vira meia vitória/meia derrota. Fator de cada perna em 1/2000 e BigInt, arredondando para baixo. Aposta só com
+  pernas devolvidas = `VOID` (devolve o valor); com prêmio = `PAYOUT` no ledger; devolução parcial = `REFUND`.
+- Mercado sem regra de liquidação ainda (escanteios, cartões...) fica pendente em vez de pagar ou perder por engano.
+- **Testes de banco em sequência** (projeto `db` do Vitest): o PGlite devolvia resultado vazio com conexões em paralelo.

@@ -132,6 +132,11 @@ export function tennisMarkets(a: Side, b: Side, marginBps: number): MarketSpec[]
 
 export type RunnerSide = { number: number; name: string; rating: number };
 
+/** Força do conjunto no páreo: o cavalo pesa mais, o jóquei ajusta (±1/3 do que ele foge de 1500). */
+export function runnerRating(horseRating: number, jockeyRating: number | null): number {
+  return horseRating + Math.round(((jockeyRating ?? 1500) - 1500) / 3);
+}
+
 export function raceMarkets(runners: readonly RunnerSide[], marginBps: number): MarketSpec[] {
   const win = raceWinProbabilities(runners.map((r) => r.rating));
   const places = runners.length >= 8 ? 3 : 2;

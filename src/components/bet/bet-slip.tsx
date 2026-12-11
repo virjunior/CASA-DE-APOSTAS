@@ -235,6 +235,9 @@ export function BetSlip({
           <Button variant="outline" size="sm" onClick={() => setReceipt(null)}>
             Nova aposta
           </Button>
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/apostas">Minhas apostas</Link>
+          </Button>
         </div>
       </div>
     );

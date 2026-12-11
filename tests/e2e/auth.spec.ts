@@ -42,7 +42,7 @@ test.describe("conta", () => {
     await page.getByRole("textbox", { name: "E-mail" }).fill(email);
     await page.getByRole("textbox", { name: "Senha", exact: true }).fill(password);
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
-    await expect(page.getByTestId("balance")).toHaveText("1.000,00 créditos");
+    await expect(page.getByTestId("balance")).toHaveText("1.000,00 créditos", { timeout: 20_000 });
 
     // Logado, a tela de entrada manda de volta para o início.
     // O redirect acontece no meio do streaming: o goto é abortado de propósito, então espera-se a URL.

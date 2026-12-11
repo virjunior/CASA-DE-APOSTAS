@@ -56,7 +56,7 @@ test.describe("catálogo", () => {
     await signUp(page, "fav");
     await page.goto("/esportes/futebol");
     const row = page.getByTestId("event-row").first();
-    const name = await row.getByRole("link").first().innerText();
+    const href = await row.getByRole("link").first().getAttribute("href");
     const star = row.getByRole("button", { name: /^Favoritar/ });
     await star.click();
     // A estrela acende na hora (otimista); espera a ação no servidor terminar antes de sair da página.
@@ -65,7 +65,11 @@ test.describe("catálogo", () => {
 
     await page.goto("/favoritos");
     await expect(page.getByTestId("event-row")).toHaveCount(1);
-    await expect(page.getByTestId("event-row")).toContainText(name.split("\n")[1] ?? "");
+    // Compara pelo link do jogo: o texto da linha muda com o minuto, se o jogo estiver ao vivo.
+    await expect(page.getByTestId("event-row").getByRole("link").first()).toHaveAttribute(
+      "href",
+      href!,
+    );
   });
 
   for (const path of ["/esportes", "/esportes/futebol", "/ao-vivo", "/esportes/turfe"]) {

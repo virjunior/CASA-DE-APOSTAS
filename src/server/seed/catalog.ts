@@ -8,6 +8,7 @@ import {
   footballMatchMarkets,
   moneylineMarket,
   raceMarkets,
+  runnerRating,
   tennisMarkets,
   type MarketSpec,
   type Side,
@@ -595,7 +596,7 @@ export function buildCatalog({ seed, now }: { seed: number; now: Date }): Catalo
         const runners = field.map((h, i) => ({
           number: i + 1,
           name: h.name,
-          rating: h.rating + Math.round((jocks[i]!.rating - 1500) / 3),
+          rating: runnerRating(h.rating, jocks[i]!.rating),
         }));
         addMarkets(eventId, raceMarkets(runners, RACE_MARGIN_BPS));
       }
