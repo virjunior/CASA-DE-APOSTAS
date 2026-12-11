@@ -6,7 +6,9 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { MAIN_MARKET, type MarketTypeName } from "@/lib/markets";
 import { prisma } from "@/server/db/prisma";
+import { finalOutcome } from "@/server/domain/events/outcome";
 import { DURATION_MIN, eventStatusAt, type LiveStatus } from "@/server/domain/events/status";
+import { runnerRating } from "@/server/domain/odds/markets";
 import { currentMarketOdds, liveViewFor, type LiveView } from "@/server/live/live";
 
 const MAX_DURATION_MS = Math.max(...Object.values(DURATION_MIN)) * 60_000;
@@ -255,8 +257,14 @@ export async function getEvent(id: string, now: Date) {
     },
   });
   if (!e) return null;
+  const card = toCard(e, now);
   return {
-    card: toCard(e, now),
+    card,
+    /** Ordem de chegada do páreo (números), só depois da largada: antes disso seria o resultado vazado. */
+    raceOrder:
+      e.kind === "RACE" && (card.status === "LIVE" || card.status === "FINISHED")
+        ? raceOrderOf(e)
+        : null,
     markets: e.markets.map((m) => toMarket(m, e, now)),
     runners: e.runners.map((r) => ({
       id: r.id,
@@ -271,6 +279,26 @@ export async function getEvent(id: string, now: Date) {
       finishPos: r.finishPos,
     })),
   };
+}
+
+function raceOrderOf(e: {
+  simSeed: number;
+  runners: {
+    number: number;
+    scratched: boolean;
+    horse: { rating: number };
+    jockey: { rating: number } | null;
+  }[];
+}): number[] | null {
+  const runners = e.runners
+    .filter((r) => !r.scratched)
+    .map((r) => ({
+      number: r.number,
+      rating: runnerRating(r.horse.rating, r.jockey?.rating ?? null),
+    }));
+  if (!runners.length) return null;
+  const o = finalOutcome({ sportSlug: "turfe", simSeed: e.simSeed, runners });
+  return o.kind === "RACE" ? o.order : null;
 }
 
 export type EventDetail = NonNullable<Awaited<ReturnType<typeof getEvent>>>;

@@ -3,6 +3,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { HOUSE_MARGIN_BPS } from "../src/server/seed/catalog";
 import { eloWinProbability } from "../src/server/domain/odds/models";
+import { EXOTIC_MARGIN_BPS } from "../src/server/domain/odds/exotic";
 import {
   footballAdvancedMarkets,
   mmaMethodMarket,
@@ -22,7 +23,7 @@ try {
   const events = await prisma.event.findMany({
     where: {
       status: { notIn: ["FINISHED", "CANCELLED"] },
-      competition: { sport: { slug: { in: ["futebol", "mma"] } } },
+      competition: { sport: { slug: { in: ["futebol", "mma", "turfe"] } } },
     },
     select: {
       id: true,
@@ -46,18 +47,26 @@ try {
     };
     const home = side("HOME");
     const away = side("AWAY");
-    if (!home || !away) continue;
     const specs: MarketSpec[] =
-      ev.competition.sport.slug === "futebol"
-        ? footballAdvancedMarkets(home, away, HOUSE_MARGIN_BPS)
-        : [
-            mmaMethodMarket(
-              home,
-              away,
-              eloWinProbability(home.rating, away.rating),
-              HOUSE_MARGIN_BPS,
-            ),
-          ];
+      ev.competition.sport.slug === "turfe"
+        ? (["RACE_EXACTA", "RACE_TRIFECTA"] as const).map((type) => ({
+            type,
+            lineX100: null,
+            marginBps: EXOTIC_MARGIN_BPS,
+            selections: [],
+          }))
+        : !home || !away
+          ? []
+          : ev.competition.sport.slug === "futebol"
+            ? footballAdvancedMarkets(home, away, HOUSE_MARGIN_BPS)
+            : [
+                mmaMethodMarket(
+                  home,
+                  away,
+                  eloWinProbability(home.rating, away.rating),
+                  HOUSE_MARGIN_BPS,
+                ),
+              ];
     const have = new Set(ev.markets.map((m) => m.type));
     let order = Math.max(-1, ...ev.markets.map((m) => m.sortOrder)) + 1;
     for (const spec of specs) {

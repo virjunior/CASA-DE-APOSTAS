@@ -187,3 +187,14 @@ escada (passo 0,01 até 10, depois 0,05, 0,5, 1, 5), nunca a favor do apostador.
   área de apostas (`after`, num trecho dinâmico: num estático rodaria no build).
 - **Sem chave, nada muda:** sem `ODDS_API_KEY`/`API_FOOTBALL_KEY` não há nem consulta ao banco; o catálogo é o seed.
   Os testes usam respostas gravadas no formato da documentação, sem rede.
+
+## D21 — Turfe: exata e trifeta sob demanda, ordem revelada só depois da largada (11/12/2026)
+
+- **Exata/trifeta não são pré-geradas:** com 10 cavalos seriam 90 e 720 seleções por páreo. O mercado nasce vazio e
+  a seleção é criada quando alguém monta a combinação (`ensureExoticSelection`, código `EXACTA:a-b`), com a odd de
+  Harville sobre as probabilidades do vencedor e margem de 20% (prática de mercado para exóticas). Odd limitada a 1.001.
+- **A ordem de chegada só sai do servidor com o páreo ao vivo ou encerrado:** antes disso a página não tem como
+  vazá-la. A corrida animada é função do relógio (mesma ideia do D04); com movimento reduzido, a posição atualiza
+  1 vez por segundo, sem animação.
+- **The Racing API não integrada:** o que o plano grátis cobre não dá para conferir sem chave; o turfe fica no seed,
+  e a estrutura de provider (D20) já serve para quando houver.

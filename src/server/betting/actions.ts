@@ -6,6 +6,7 @@ import { MAX_LEGS } from "@/server/domain/betting/slip";
 import { getSession } from "@/server/auth/session";
 import { prisma } from "@/server/db/prisma";
 import { cashOut, type CashOutResult } from "./cashout";
+import { ensureExoticSelection, type ExoticResult } from "./exotic";
 import { placeBets, type PlaceResult } from "./place";
 
 const cents = z.number().int().positive().max(100_000_000);
@@ -60,4 +61,17 @@ export async function cashOutAction(raw: unknown): Promise<CashOutActionResult> 
   const result = await cashOut(prisma, session.user.id, parsed.data);
   if (result.ok) refresh();
   return result;
+}
+
+const exoticSchema = z.object({
+  eventId: z.string().min(1).max(64),
+  type: z.enum(["RACE_EXACTA", "RACE_TRIFECTA"]),
+  numbers: z.array(z.number().int().min(1).max(40)).min(2).max(3),
+});
+
+/** Monta a seleção de exata/trifeta (cria se for a primeira vez). Não precisa de conta: só cota. */
+export async function exoticSelectionAction(raw: unknown): Promise<ExoticResult> {
+  const parsed = exoticSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, code: "INVALID" };
+  return ensureExoticSelection(prisma, parsed.data, new Date());
 }

@@ -2,6 +2,7 @@
  * Liquidação: resultado de cada seleção a partir do resultado final, e retorno de cada aposta. Puro e testado.
  * Dinheiro em centavos, odds em milésimos, retorno sempre arredondado para baixo (nunca a favor do apostador).
  */
+import { settleExotic } from "@/server/domain/odds/exotic";
 import { CORRECT_SCORES } from "@/server/domain/odds/advanced";
 import type { Outcome } from "@/server/domain/events/outcome";
 import { binomial, combinations, parseSystem } from "./slip";
@@ -46,6 +47,8 @@ export function settleSelection(
   extras: MatchExtras = {},
 ): FinalResult | null {
   if (outcome.kind === "RACE") {
+    if (market.type === "RACE_EXACTA" || market.type === "RACE_TRIFECTA")
+      return settleExotic(code, outcome.order);
     const n = code.startsWith("RUNNER:") ? Number(code.slice(7)) : NaN;
     const pos = outcome.order.indexOf(n);
     if (pos < 0) return "VOID"; // não correu

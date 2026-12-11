@@ -2,6 +2,7 @@
  * Construtores de mercado: de participantes (com rating) a mercados com odds prontas.
  * Puros: usados pelo seed, pelo simulador ao vivo e como fallback dos providers.
  */
+import { EXOTIC_MARGIN_BPS } from "./exotic";
 import { formatLine } from "@/lib/format";
 import { applyMargin, applyMarginEach } from "./margin";
 import {
@@ -45,7 +46,9 @@ export type MarketTypeCode =
   | "PLAYER_TO_SCORE"
   | "METHOD_OF_VICTORY"
   | "RACE_WIN"
-  | "RACE_PLACE";
+  | "RACE_PLACE"
+  | "RACE_EXACTA"
+  | "RACE_TRIFECTA";
 
 export type SelectionSpec = { code: string; label: string; probability: number; oddMilli: number };
 export type MarketSpec = {
@@ -291,5 +294,8 @@ export function raceMarkets(runners: readonly RunnerSide[], marginBps: number): 
         oddMilli: placeOdds[i]!,
       })),
     },
+    // Exata e trifeta: as seleções nascem quando alguém monta a combinação (D21).
+    { type: "RACE_EXACTA", lineX100: null, marginBps: EXOTIC_MARGIN_BPS, selections: [] },
+    { type: "RACE_TRIFECTA", lineX100: null, marginBps: EXOTIC_MARGIN_BPS, selections: [] },
   ];
 }

@@ -10,11 +10,14 @@ import { LiveBadge } from "@/components/catalog/live-badge";
 import { PageHeading } from "@/components/catalog/page-heading";
 import { LiveMarketNote } from "@/components/live/live-market-note";
 import { LiveScoreboard } from "@/components/live/live-scoreboard";
+import { ExoticPicker } from "@/components/race/exotic-picker";
+import { RaceTrack } from "@/components/race/race-track";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDayHeading, formatTime } from "@/lib/format";
 import { marketTitle } from "@/lib/markets";
 import { getEvent, type EventDetail, type MarketView } from "@/server/catalog/queries";
 import { getViewer } from "@/server/catalog/viewer";
+import { DURATION_MIN } from "@/server/domain/events/status";
 
 type P = PageProps<"/evento/[id]">;
 
@@ -81,12 +84,26 @@ async function EventContent({ id }: { id: string }) {
         )
       ) : null}
 
-      {e.status === "FINISHED" ? (
+      {e.kind === "RACE" && detail.raceOrder ? (
+        <RaceTrack
+          startsAt={e.startsAt.toISOString()}
+          durationMs={DURATION_MIN.turfe * 60_000}
+          order={detail.raceOrder}
+          runners={detail.runners.map((r) => ({ number: r.number, horse: r.horse }))}
+        />
+      ) : null}
+
+      {e.status === "FINISHED" && e.kind === "RACE" ? null : e.status === "FINISHED" ? (
         <EmptyState title="Fim de jogo">
           Este evento terminou. Os mercados estão fechados.
         </EmptyState>
       ) : e.kind === "RACE" ? (
-        <RaceCard detail={detail} title={title} />
+        <>
+          <RaceCard detail={detail} title={title} />
+          {e.status === "SCHEDULED" ? (
+            <ExoticPicker eventId={e.id} eventName={title} runners={detail.runners} />
+          ) : null}
+        </>
       ) : open.length ? (
         <section aria-labelledby="mercados" className="flex flex-col gap-4">
           <h2 id="mercados" className="font-display text-xl font-semibold uppercase">
