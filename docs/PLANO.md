@@ -22,7 +22,7 @@ Decisões e o motivo de cada uma: [DECISOES.md](DECISOES.md).
 | 5 | **Bilhete:** simples, múltipla, sistema; bottom sheet; aviso de odd alterada; aposta transacional | testes de retorno/sistema; E2E colocar múltipla | ✅ 11/12/2026 · 04283fe |
 | 6 | **Liquidação** + histórico com filtros + extrato | testes de liquidação (incl. asiático meio-green/meio-red, void) | ✅ 11/12/2026 · 93615c6 |
 | 7 | **Ao vivo:** simulador minuto a minuto, SSE, placar/odds em tempo real, suspensão após evento | jogo simulado roda; mercado suspende após gol; reconexão sem perda | ✅ 11/12/2026 `6417020` |
-| 8 | **Cash out** parcial e total | testes de valor justo de cash out; E2E | ⬜ |
+| 8 | **Cash out** parcial e total | testes de valor justo de cash out; E2E | ✅ 11/12/2026 `83336fb` |
 | 9 | **Mercados avançados + bet builder** (correlação tratada) | asiático, placar exato, escanteios, cartões, jogador, método MMA | ⬜ |
 | 10 | **Providers reais** (The Odds API, API-Football) + cache TTL + cron + fallback + orçamento de cota | sem chave → seed; com chave → dados reais; cota registrada | ⬜ |
 | 11 | **Cavalos:** The Racing API, tela de páreo, vencedor/placê/exata/trifeta, corrida animada | páreo simulado liquida exata/trifeta corretamente | ⬜ |
