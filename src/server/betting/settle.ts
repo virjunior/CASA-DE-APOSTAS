@@ -13,7 +13,7 @@ import {
   type MatchExtras,
 } from "@/server/domain/betting/settle";
 import { goalScorers, mmaMethod, squadFor } from "@/server/domain/odds/advanced";
-import { timelineFor, type LiveEventLike } from "@/server/live/live";
+import { isRealEvent, timelineFor, type LiveEventLike } from "@/server/live/live";
 import { finalOutcome, type Outcome } from "@/server/domain/events/outcome";
 import { eventStatusAt, type SportSlug } from "@/server/domain/events/status";
 import { runnerRating } from "@/server/domain/odds/markets";
@@ -56,9 +56,21 @@ export async function settleDue(
   let settledEvents = 0;
   for (const ev of events) {
     const sportSlug = ev.competition.sport.slug as SportSlug;
-    if (eventStatusAt({ startsAt: ev.startsAt, status: ev.status, sportSlug }, now) !== "FINISHED")
+    if (isRealEvent(ev)) {
+      // Jogo real: só o resultado oficial (providers) liquida; cancelado ou sem resultado no prazo, tudo anulado.
+      if (ev.status === "CANCELLED") {
+        await voidEvent(db, ev.markets);
+        settledEvents++;
+        continue;
+      }
+      if (ev.status !== "FINISHED" || ev.homeScore === null || ev.awayScore === null) continue;
+    } else if (
+      eventStatusAt({ startsAt: ev.startsAt, status: ev.status, sportSlug }, now) !== "FINISHED"
+    )
       continue;
-    const outcome = outcomeOf(ev, sportSlug);
+    const outcome: Outcome | null = isRealEvent(ev)
+      ? { kind: "MATCH", home: ev.homeScore!, away: ev.awayScore! }
+      : outcomeOf(ev, sportSlug);
     if (!outcome) continue;
     const extras = outcome.kind === "MATCH" ? matchExtras(ev, sportSlug, outcome) : {};
 
@@ -166,6 +178,21 @@ type EventForOutcome = {
 };
 
 /** Resultado final do evento a partir da semente e das forças gravadas (as mesmas que geraram as odds). */
+async function voidEvent(
+  db: PrismaClient,
+  markets: { id: string; selections: { id: string }[] }[],
+) {
+  await db.$transaction(async (tx) => {
+    for (const m of markets) {
+      await tx.selection.updateMany({
+        where: { marketId: m.id, result: "PENDING" },
+        data: { result: "VOID" },
+      });
+      await tx.market.update({ where: { id: m.id }, data: { status: "VOID" } });
+    }
+  }, TX);
+}
+
 export function outcomeOf(ev: EventForOutcome, sportSlug: SportSlug): Outcome | null {
   if (sportSlug === "turfe") {
     const runners = ev.runners

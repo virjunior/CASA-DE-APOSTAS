@@ -537,12 +537,16 @@ model AuditLog {
 }
 
 model ProviderSync {
-  id         String   @id @default(cuid())
-  provider   String
-  resource   String
-  fetchedAt  DateTime
-  ttlSeconds Int
-  quotaUsed  Int      @default(0)
+  id             String   @id @default(cuid())
+  provider       String
+  resource       String
+  fetchedAt      DateTime
+  ttlSeconds     Int
+  quotaUsed      Int      @default(0)
+  /// Créditos que o provider diz que restam (cabeçalho da última resposta); null = sem informação.
+  quotaRemaining Int?
+  /// Última falha (rede, HTTP, cota), para o admin ver; null quando a última busca deu certo.
+  lastError      String?
 
   @@unique([provider, resource])
 }

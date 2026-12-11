@@ -42,7 +42,14 @@ function ratings(ev: LiveEventLike) {
   return home === undefined || away === undefined ? null : { home, away };
 }
 
+/** Jogo real (veio de provider): sem ao vivo simulado, que mostraria um placar inventado para times de verdade. */
+export function isRealEvent(ev: { details?: unknown }): boolean {
+  const d = ev.details as { provider?: unknown } | null | undefined;
+  return typeof d?.provider === "string";
+}
+
 export function timelineFor(ev: LiveEventLike): Timeline | null {
+  if (isRealEvent(ev)) return null;
   const slug = ev.competition.sport.slug as SportSlug;
   if (slug === "turfe") return null;
   const rt = ratings(ev);

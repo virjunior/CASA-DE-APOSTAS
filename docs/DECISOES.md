@@ -172,3 +172,18 @@ escada (passo 0,01 até 10, depois 0,05, 0,5, 1, 5), nunca a favor do apostador.
   (ex.: escanteios exatamente na linha) devolve o valor, porque não há como refazer a odd sem a perna. Sem cash out.
 - **Banco com apostas:** o seed recusa rodar; `pnpm db:markets` acrescenta os mercados novos aos jogos existentes sem
   duplicar.
+
+## D20 — Providers reais: consenso de mercado, sem ao vivo inventado, resultado oficial ou anulação (11/12/2026)
+
+- **The Odds API** (1X2 + gols 2,5, região eu): tira a margem de cada casa (power), faz a média e aplica a nossa.
+  O site nunca mostra odd nem nome de outra casa. Os outros mercados saem do motor, com ratings ajustados para
+  reproduzir o consenso. Mercados do provider ficam com `source PROVIDER`.
+- **Jogo real não tem ao vivo simulado** (`details.provider`): um placar inventado para times de verdade engana.
+  Os mercados fecham no início e a liquidação espera o **resultado oficial** (API-Football, tempo normal). Adiado,
+  cancelado ou sem resultado 24 h depois do fim → tudo anulado, o valor volta.
+- **Cota e TTL no banco (`ProviderSync`):** 12 h por liga no The Odds API (2 ligas = ~240 de 500 créditos/mês),
+  30 min por data no API-Football; o horário é gravado antes de buscar (UPDATE condicional), e abaixo da reserva
+  não busca. A atualização roda pelo cron diário (`/api/cron/sync`, que também liquida) e depois das páginas da
+  área de apostas (`after`, num trecho dinâmico: num estático rodaria no build).
+- **Sem chave, nada muda:** sem `ODDS_API_KEY`/`API_FOOTBALL_KEY` não há nem consulta ao banco; o catálogo é o seed.
+  Os testes usam respostas gravadas no formato da documentação, sem rede.

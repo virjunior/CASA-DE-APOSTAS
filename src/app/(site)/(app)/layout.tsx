@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { SlipPanelMount, SlipSheetMount } from "@/components/bet/slip-mount";
 import { SportsNav, SportsNavSkeleton } from "@/components/catalog/sports-nav";
 import { TabBar } from "@/components/site/main-nav";
+import { ProviderRefresh } from "@/components/site/provider-refresh";
 
 /**
  * Área de apostas: esportes à esquerda (computador), conteúdo no meio, bilhete à direita (tela larga) ou numa folha
@@ -29,6 +30,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         </Suspense>
       </div>
       <TabBar />
+      <Suspense fallback={null}>
+        <ProviderRefresh />
+      </Suspense>
     </div>
   );
 }
