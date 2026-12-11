@@ -176,3 +176,52 @@ describe("settleBet", () => {
     ).toBeNull();
   });
 });
+
+describe("settleBet BUILDER", () => {
+  const base = {
+    kind: "BUILDER" as const,
+    systemSpec: null,
+    stakeCents: 1000,
+    combinedOddMilli: 4370,
+  };
+  it("paga pela odd combinada, não pelo produto", () => {
+    expect(
+      settleBet({
+        ...base,
+        legs: [
+          { oddMilli: 2000, result: "WIN" },
+          { oddMilli: 1800, result: "WIN" },
+        ],
+      }),
+    ).toEqual({ status: "WON", returnCents: 4370 });
+  });
+  it("uma perna perdida derruba; pendente espera; anulada devolve", () => {
+    expect(
+      settleBet({
+        ...base,
+        legs: [
+          { oddMilli: 2000, result: "LOSE" },
+          { oddMilli: 1800, result: "PENDING" },
+        ],
+      }),
+    ).toEqual({ status: "LOST", returnCents: 0 });
+    expect(
+      settleBet({
+        ...base,
+        legs: [
+          { oddMilli: 2000, result: "WIN" },
+          { oddMilli: 1800, result: "PENDING" },
+        ],
+      }),
+    ).toBeNull();
+    expect(
+      settleBet({
+        ...base,
+        legs: [
+          { oddMilli: 2000, result: "WIN" },
+          { oddMilli: 1800, result: "VOID" },
+        ],
+      }),
+    ).toEqual({ status: "VOID", returnCents: 1000 });
+  });
+});

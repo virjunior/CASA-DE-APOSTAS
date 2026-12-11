@@ -48,6 +48,7 @@ const KIND_OPTIONS = [
   { value: "simples", label: "Simples" },
   { value: "multipla", label: "Múltiplas" },
   { value: "sistema", label: "Sistemas" },
+  { value: "criar", label: "Criar aposta" },
 ];
 const PERIOD_OPTIONS = [
   { value: "7d", label: "7 dias" },

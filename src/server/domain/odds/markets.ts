@@ -5,6 +5,23 @@
 import { formatLine } from "@/lib/format";
 import { applyMargin, applyMarginEach } from "./margin";
 import {
+  anytimeScorerProbability,
+  asianProbabilities,
+  balancedAsianLine,
+  CARDS_LINE,
+  CARDS_MEAN,
+  CORNERS_LINE,
+  CORNERS_MEAN,
+  correctScoreProbabilities,
+  MMA_METHOD_LABEL,
+  MMA_METHOD_SHARE,
+  MMA_METHODS,
+  OTHER_SCORE,
+  poissonOver,
+  scoreGrid,
+  squadFor,
+} from "./advanced";
+import {
   eloWinProbability,
   footballExpectedGoals,
   footballMarkets as footballProbabilities,
@@ -16,7 +33,19 @@ import {
 
 /** Espelha o enum MarketType do Prisma (o domínio não depende do Prisma). */
 export type MarketTypeCode =
-  "MATCH_RESULT" | "MONEYLINE" | "DOUBLE_CHANCE" | "TOTALS" | "BTTS" | "RACE_WIN" | "RACE_PLACE";
+  | "MATCH_RESULT"
+  | "MONEYLINE"
+  | "DOUBLE_CHANCE"
+  | "TOTALS"
+  | "BTTS"
+  | "ASIAN_HANDICAP"
+  | "CORRECT_SCORE"
+  | "CORNERS_TOTAL"
+  | "CARDS_TOTAL"
+  | "PLAYER_TO_SCORE"
+  | "METHOD_OF_VICTORY"
+  | "RACE_WIN"
+  | "RACE_PLACE";
 
 export type SelectionSpec = { code: string; label: string; probability: number; oddMilli: number };
 export type MarketSpec = {
@@ -46,9 +75,15 @@ function exclusive(
   };
 }
 
-function overUnder(lineX100: number, over: number, marginBps: number, unit = ""): MarketSpec {
+function overUnder(
+  lineX100: number,
+  over: number,
+  marginBps: number,
+  unit = "",
+  type: MarketTypeCode = "TOTALS",
+): MarketSpec {
   const line = formatLine(lineX100);
-  return exclusive("TOTALS", lineX100, marginBps, [
+  return exclusive(type, lineX100, marginBps, [
     { code: "OVER", label: `Mais de ${line}${unit}`, probability: over },
     { code: "UNDER", label: `Menos de ${line}${unit}`, probability: 1 - over },
   ]);
@@ -98,6 +133,96 @@ export function footballMatchMarkets(home: Side, away: Side, marginBps: number):
       { code: "NO", label: "Não", probability: p.bttsNo },
     ]),
   ];
+}
+
+/** Linha asiática com sinal ("−0,25", "+1"); 0 vira "0". */
+export function signedLine(lineX100: number): string {
+  if (lineX100 === 0) return "0";
+  return `${lineX100 > 0 ? "+" : "−"}${formatLine(Math.abs(lineX100))}`;
+}
+
+/** Mercados avançados do futebol: handicap asiático, placar exato, escanteios, cartões e artilheiros. */
+export function footballAdvancedMarkets(
+  home: Side & { id: string },
+  away: Side & { id: string },
+  marginBps: number,
+): MarketSpec[] {
+  const xg = footballExpectedGoals(home.rating, away.rating);
+  const grid = scoreGrid(xg.home, xg.away);
+
+  const line = balancedAsianLine(grid);
+  const ah = asianProbabilities(grid, line);
+  const cs = correctScoreProbabilities(grid);
+
+  const scorers = [
+    ...squadFor(home.id).map((s) => ({ ...s, team: home, lambda: xg.home })),
+    ...squadFor(away.id).map((s) => ({ ...s, team: away, lambda: xg.away })),
+  ];
+  const scorerProbs = scorers.map((s) => anytimeScorerProbability(s.lambda, s.share));
+  const scorerOdds = applyMarginEach(scorerProbs, marginBps);
+
+  return [
+    exclusive("ASIAN_HANDICAP", line, marginBps, [
+      { code: "HOME", label: `${home.name} ${signedLine(line)}`, probability: ah.home },
+      { code: "AWAY", label: `${away.name} ${signedLine(-line)}`, probability: ah.away },
+    ]),
+    exclusive(
+      "CORRECT_SCORE",
+      null,
+      marginBps,
+      Object.entries(cs).map(([code, probability]) => ({
+        code,
+        label: code === OTHER_SCORE ? "Outro placar" : code.replace("-", " – "),
+        probability,
+      })),
+    ),
+    overUnder(
+      CORNERS_LINE,
+      poissonOver(CORNERS_MEAN, CORNERS_LINE),
+      marginBps,
+      " escanteios",
+      "CORNERS_TOTAL",
+    ),
+    overUnder(
+      CARDS_LINE,
+      poissonOver(CARDS_MEAN, CARDS_LINE),
+      marginBps,
+      " cartões",
+      "CARDS_TOTAL",
+    ),
+    {
+      type: "PLAYER_TO_SCORE",
+      lineX100: null,
+      marginBps,
+      selections: scorers.map((s, i) => ({
+        code: s.code,
+        label: `${s.name} (${s.team.name})`,
+        probability: scorerProbs[i]!,
+        oddMilli: scorerOdds[i]!,
+      })),
+    },
+  ];
+}
+
+/** Método de vitória no MMA: quem vence × como (nocaute, finalização, decisão). */
+export function mmaMethodMarket(
+  home: Side,
+  away: Side,
+  homeWin: number,
+  marginBps: number,
+): MarketSpec {
+  return exclusive(
+    "METHOD_OF_VICTORY",
+    null,
+    marginBps,
+    [home, away].flatMap((side, i) =>
+      MMA_METHODS.map((m) => ({
+        code: `${i === 0 ? "HOME" : "AWAY"}:${m}`,
+        label: `${side.name} por ${MMA_METHOD_LABEL[m]}`,
+        probability: (i === 0 ? homeWin : 1 - homeWin) * MMA_METHOD_SHARE[m],
+      })),
+    ),
+  );
 }
 
 const BASKETBALL_HOME_ELO = 70;

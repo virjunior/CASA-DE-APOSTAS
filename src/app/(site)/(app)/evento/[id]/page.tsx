@@ -166,8 +166,11 @@ function MarketCard({
   shorten: (label: string) => string;
 }) {
   const title = marketTitle(m.type, m.lineX100);
-  const cols =
-    m.selections.length === 3
+  // Nome de jogador e "por nocaute" não cabem em três colunas.
+  const wide = m.type === "PLAYER_TO_SCORE" || m.type === "METHOD_OF_VICTORY";
+  const cols = wide
+    ? "grid-cols-1 sm:grid-cols-2"
+    : m.selections.length === 3
       ? "grid-cols-3"
       : m.selections.length === 2
         ? "grid-cols-2"

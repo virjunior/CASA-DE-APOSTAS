@@ -6,7 +6,14 @@
 import "server-only";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { remainingReturnCents } from "@/server/domain/betting/cashout";
-import { settleBet, settleSelection, type LegResult } from "@/server/domain/betting/settle";
+import {
+  settleBet,
+  settleSelection,
+  type LegResult,
+  type MatchExtras,
+} from "@/server/domain/betting/settle";
+import { goalScorers, mmaMethod, squadFor } from "@/server/domain/odds/advanced";
+import { timelineFor, type LiveEventLike } from "@/server/live/live";
 import { finalOutcome, type Outcome } from "@/server/domain/events/outcome";
 import { eventStatusAt, type SportSlug } from "@/server/domain/events/status";
 import { runnerRating } from "@/server/domain/odds/markets";
@@ -36,7 +43,9 @@ export async function settleDue(
     },
     include: {
       competition: { select: { sport: { select: { slug: true } } } },
-      participants: { select: { role: true, participant: { select: { rating: true } } } },
+      participants: {
+        select: { role: true, participantId: true, participant: { select: { rating: true } } },
+      },
       runners: {
         select: { id: true, number: true, scratched: true, horse: true, jockey: true },
       },
@@ -51,6 +60,7 @@ export async function settleDue(
       continue;
     const outcome = outcomeOf(ev, sportSlug);
     if (!outcome) continue;
+    const extras = outcome.kind === "MATCH" ? matchExtras(ev, sportSlug, outcome) : {};
 
     await db.$transaction(async (tx) => {
       if (outcome.kind === "MATCH") {
@@ -71,7 +81,7 @@ export async function settleDue(
       for (const m of ev.markets) {
         let allDone = true;
         for (const s of m.selections) {
-          const result = settleSelection(m, s.code, outcome);
+          const result = settleSelection(m, s.code, outcome, extras);
           if (!result) {
             allDone = false;
             continue;
@@ -104,6 +114,7 @@ export async function settleDue(
     const full = settleBet({
       kind: bet.kind,
       systemSpec: bet.systemSpec,
+      combinedOddMilli: bet.combinedOddMilli,
       stakeCents: bet.stakeCents,
       legs,
     });
@@ -170,4 +181,38 @@ export function outcomeOf(ev: EventForOutcome, sportSlug: SportSlug): Outcome | 
   const awayRating = rating("AWAY");
   if (homeRating === undefined || awayRating === undefined) return null;
   return finalOutcome({ sportSlug, simSeed: ev.simSeed, homeRating, awayRating });
+}
+
+/**
+ * O que a liquidação precisa além do placar, tudo da semente: escanteios e cartões contados na linha do tempo do
+ * ao vivo (a mesma que a tela mostrou), quem marcou os gols e como acabou a luta.
+ */
+export function matchExtras(
+  ev: Omit<LiveEventLike, "participants"> & {
+    participants: { role: string; participantId: string; participant: { rating: number } }[];
+  },
+  sportSlug: SportSlug,
+  outcome: { home: number; away: number },
+): MatchExtras {
+  if (sportSlug === "mma") return { method: mmaMethod(ev.simSeed) };
+  if (sportSlug !== "futebol") return {};
+  const t = timelineFor(ev);
+  const count = (...types: string[]) =>
+    t ? t.incidents.filter((i) => types.includes(i.type)).length : undefined;
+  const team = (role: string) => ev.participants.find((p) => p.role === role)?.participantId;
+  const home = team("HOME");
+  const away = team("AWAY");
+  const scorers = new Set<string>();
+  if (home && away) {
+    for (const [id, goals, side] of [
+      [home, outcome.home, "HOME"],
+      [away, outcome.away, "AWAY"],
+    ] as const)
+      for (const c of goalScorers(ev.simSeed, goals, squadFor(id), side)) if (c) scorers.add(c);
+  }
+  return {
+    corners: count("CORNER"),
+    cards: count("YELLOW_CARD", "RED_CARD"),
+    ...(home && away && { scorers }),
+  };
 }

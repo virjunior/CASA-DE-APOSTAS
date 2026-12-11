@@ -28,6 +28,7 @@ const LEG: Record<BetView["legs"][number]["result"], { label: string; Icon: type
 
 export function betKindLabel(b: Pick<BetView, "kind" | "systemSpec" | "legs">): string {
   if (b.kind === "SINGLE") return "Simples";
+  if (b.kind === "BUILDER") return `Criar aposta · ${b.legs.length} seleções`;
   if (b.kind === "SYSTEM" && b.systemSpec) {
     const { k } = parseSystem(b.systemSpec);
     return `Sistema ${systemName(k)} · ${b.systemSpec}`;
@@ -104,6 +105,17 @@ export function BetCard({ bet: b, now }: { bet: BetView; now: Date }) {
       </ul>
 
       <dl className="grid grid-cols-2 gap-y-1 border-t border-line px-4 py-3 text-sm">
+        {b.kind === "BUILDER" && b.combinedOddMilli ? (
+          <>
+            <dt className="text-fg-muted">Odd do criar aposta</dt>
+            <dd
+              className="text-right tabular font-mono font-semibold"
+              data-testid="bet-builder-odd"
+            >
+              {formatOdd(b.combinedOddMilli)}
+            </dd>
+          </>
+        ) : null}
         <dt className="text-fg-muted">Valor apostado</dt>
         <dd className="text-right tabular font-mono">{formatCredits(b.stakeCents)}</dd>
         {b.cashedOutCents > 0 && b.status !== "CASHED_OUT" ? (

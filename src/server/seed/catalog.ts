@@ -5,7 +5,9 @@
 import {
   basketballExpectedTotal,
   basketballMarkets,
+  footballAdvancedMarkets,
   footballMatchMarkets,
+  mmaMethodMarket,
   moneylineMarket,
   raceMarkets,
   runnerRating,
@@ -273,7 +275,7 @@ export function buildCatalog({ seed, now }: { seed: number; now: Date }): Catalo
     startsAt: number;
     details?: Record<string, string | number>;
     score: () => [number, number];
-    markets: (home: Side, away: Side) => MarketSpec[];
+    markets: (home: Side & { id: string }, away: Side & { id: string }) => MarketSpec[];
   }) => {
     const status = statusAt(o.sportSlug, o.startsAt);
     const [homeScore, awayScore] = status === "FINISHED" ? o.score() : [null, null];
@@ -328,7 +330,10 @@ export function buildCatalog({ seed, now }: { seed: number; now: Date }): Catalo
       participant("futebol", "TEAM", t.name, rng.int(1580, 1800), t.country),
     );
 
-    const markets = (h: Side, a: Side) => footballMatchMarkets(h, a, HOUSE_MARGIN_BPS);
+    const markets = (h: Side & { id: string }, a: Side & { id: string }) => [
+      ...footballMatchMarkets(h, a, HOUSE_MARGIN_BPS),
+      ...footballAdvancedMarkets(h, a, HOUSE_MARGIN_BPS),
+    ];
     const score = (h: ParticipantRow, a: ParticipantRow) => () => {
       const xg = footballExpectedGoals(h.rating, a.rating);
       return [rng.poisson(xg.home), rng.poisson(xg.away)] as [number, number];
@@ -496,9 +501,13 @@ export function buildCatalog({ seed, now }: { seed: number; now: Date }): Catalo
         startsAt: card + k * 35 * MINUTE,
         details: { bout: k + 1, rounds: k >= 8 ? 5 : 3 },
         score: () => (rng.next() < 0.5 ? [1, 0] : [0, 1]),
-        markets: (h, a) => [
-          moneylineMarket(h, a, eloWinProbability(h.rating, a.rating), HOUSE_MARGIN_BPS),
-        ],
+        markets: (h, a) => {
+          const p = eloWinProbability(h.rating, a.rating);
+          return [
+            moneylineMarket(h, a, p, HOUSE_MARGIN_BPS),
+            mmaMethodMarket(h, a, p, HOUSE_MARGIN_BPS),
+          ];
+        },
       });
     }
   }

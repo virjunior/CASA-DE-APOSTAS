@@ -56,7 +56,9 @@ export function CashOutPanel({ betId, bet, legs }: Props) {
   if (value === null) {
     return (
       <p className="border-t border-line px-4 py-3 text-sm text-fg-muted" data-testid="cashout-off">
-        Encerrar aposta indisponível agora (mercado suspenso ou fechado).
+        {bet.kind === "BUILDER"
+          ? "Criar aposta não tem encerramento antecipado."
+          : "Encerrar aposta indisponível agora (mercado suspenso ou fechado)."}
       </p>
     );
   }

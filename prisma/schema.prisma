@@ -425,6 +425,8 @@ model Bet {
   returnCents          Int?
   /// Parte já encerrada por cash out, em pontos-base da aposta original (10000 = toda).
   cashedOutBps         Int       @default(0)
+  /// Odd única do "criar aposta" (BUILDER), com a correlação já na conta; nas outras, null.
+  combinedOddMilli     Int?
   status               BetStatus @default(OPEN)
   placedAt             DateTime  @default(now())
   settledAt            DateTime?

@@ -156,3 +156,19 @@ escada (passo 0,01 até 10, depois 0,05, 0,5, 1, 5), nunca a favor do apostador.
 - **Sem pagar duas vezes:** o UPDATE da aposta exige o mesmo `cashedOutBps` que foi lido (vale para cash out contra
   cash out e cash out contra liquidação). Se o valor de agora for menor que o que a pessoa viu, nada é feito e a
   tela mostra o novo; igual ou maior passa.
+
+## D19 — Mercados avançados e "criar aposta" com probabilidade conjunta (11/12/2026)
+
+- **Tudo sai do mesmo placar simulado:** asiático (linha mais equilibrada, de 0,25 em 0,25), placar exato (16 placares +
+  "Outro placar"), artilheiro e a odd do builder vêm da grade Poisson dos gols esperados pelos ratings. Escanteios e
+  cartões são Poisson com média fixa (9,5 e 3,72), contados na linha do tempo da partida para liquidar.
+- **Jogadores sem tabela:** três atacantes por time, nome e peso (30/20/12% dos gols do time) gerados do id do time;
+  quem marca na simulação é sorteado com a mesma semente. Código `PLAYER:<time>:<i>`.
+- **Criar aposta = odd conjunta, não produto:** a probabilidade das pernas juntas é somada na grade (vitória + mais de
+  2,5 é mais provável que o produto das duas); escanteios/cartões entram como independentes do placar. Margem própria
+  de 10%. Só futebol, só antes do início (ao vivo a odd correlacionada mudaria a cada lance), 2 a 6 seleções, uma por
+  mercado, sem asiático. A odd é recalculada no servidor na hora de gravar e fica em `Bet.combinedOddMilli`.
+- **Liquidação do builder:** uma perna perdida derruba; todas ganhas pagam pela odd combinada; qualquer anulação
+  (ex.: escanteios exatamente na linha) devolve o valor, porque não há como refazer a odd sem a perna. Sem cash out.
+- **Banco com apostas:** o seed recusa rodar; `pnpm db:markets` acrescenta os mercados novos aos jogos existentes sem
+  duplicar.

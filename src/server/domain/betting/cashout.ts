@@ -51,6 +51,7 @@ function lineValue(stakeCents: number, legs: readonly CashOutLeg[]): { num: bigi
  * (nada pendente, perna perdida, mercado suspenso ou valor irrisório).
  */
 export function cashOutValueCents(bet: CashOutBet): number | null {
+  if (bet.kind === "BUILDER") return null; // odd correlacionada: sem cotação de saída
   const pending = bet.legs.filter((l) => l.result === "PENDING");
   if (!pending.length) return null; // já dá para liquidar
   if (pending.some((l) => l.currentOddMilli === null || l.currentOddMilli < 1001)) return null;

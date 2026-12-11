@@ -26,6 +26,7 @@ const schema = z.object({
       k: z.number().int().min(2).max(7),
       stakePerLineCents: cents,
     }),
+    z.object({ mode: z.literal("builder"), stakeCents: cents, oddMilli: odd }),
   ]),
 });
 

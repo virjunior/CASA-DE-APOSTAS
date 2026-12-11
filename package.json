@@ -17,6 +17,7 @@
     "db:down": "prisma dev stop pulso",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
+    "db:markets": "tsx scripts/add-advanced-markets.mts",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate && node scripts/fetch-fonts.mjs",
     "fonts": "node scripts/fetch-fonts.mjs"

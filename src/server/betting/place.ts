@@ -5,6 +5,9 @@
 import "server-only";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import {
+  assertStake,
+  comboReturnCents,
+  MAX_RETURN_CENTS,
   oddsChangeAccepted,
   quoteMultiple,
   quoteSingle,
@@ -16,6 +19,8 @@ import {
 } from "@/server/domain/betting/slip";
 import { eventStatusAt } from "@/server/domain/events/status";
 import { currentMarketOdds } from "@/server/live/live";
+import { BUILDER_ERRORS } from "@/server/domain/betting/builder";
+import { builderQuoteFromRows, builderSelectionInclude } from "./builder";
 import { InsufficientFundsError, postEntry, type Tx } from "@/server/wallet/wallet";
 
 export type PlaceInput = {
@@ -26,6 +31,8 @@ export type PlaceInput = {
   | { mode: "single"; stakes: Record<string, number> }
   | { mode: "multiple"; stakeCents: number }
   | { mode: "system"; k: number; stakePerLineCents: number }
+  /** "Criar aposta": `oddMilli` é a odd combinada que o apostador viu. */
+  | { mode: "builder"; stakeCents: number; oddMilli: number }
 );
 
 export type PlaceResult =
@@ -33,6 +40,7 @@ export type PlaceResult =
   | { ok: false; code: "ODDS_CHANGED"; changes: Record<string, number> }
   | { ok: false; code: "CLOSED"; selectionIds: string[] }
   | { ok: false; code: "INSUFFICIENT_FUNDS" | "BLOCKED" }
+  | { ok: false; code: "BUILDER"; message: string }
   | { ok: false; code: SlipError["code"]; message: string };
 
 /** Erro que aborta a transação levando uma resposta pronta. */
@@ -67,21 +75,7 @@ export async function placeBets(
           throw new Abort({ ok: false, code: "STAKE_INVALID", message: "seleção repetida" });
         const rows = await tx.selection.findMany({
           where: { id: { in: ids } },
-          include: {
-            market: {
-              include: {
-                selections: { select: { id: true, code: true, oddMilli: true } },
-                event: {
-                  include: {
-                    competition: { include: { sport: true } },
-                    participants: {
-                      select: { role: true, participant: { select: { rating: true } } },
-                    },
-                  },
-                },
-              },
-            },
-          },
+          include: builderSelectionInclude,
         });
         // Odd e situação de agora: ao vivo é calculada, antes do início é a do banco (a mesma conta do SSE).
         const byId = new Map(
@@ -104,9 +98,20 @@ export async function placeBets(
         });
         if (closed.length) throw new Abort({ ok: false, code: "CLOSED", selectionIds: closed });
 
-        // Odds: compara com a que o apostador viu.
+        // Criar aposta: a odd que importa é a combinada, recalculada aqui com as mesmas linhas.
+        let builderOdd: number | null = null;
+        if (input.mode === "builder") {
+          const q = builderQuoteFromRows(rows, ids, now);
+          if (!q.ok)
+            throw new Abort({ ok: false, code: "BUILDER", message: BUILDER_ERRORS[q.code] });
+          if (!oddsChangeAccepted(input.oddMilli, q.oddMilli, input.policy))
+            throw new Abort({ ok: false, code: "ODDS_CHANGED", changes: { builder: q.oddMilli } });
+          builderOdd = q.oddMilli;
+        }
+
+        // Odds: compara com a que o apostador viu (no builder, a de cada perna é só registro).
         const changes: Record<string, number> = {};
-        for (const s of input.selections) {
+        for (const s of input.mode === "builder" ? [] : input.selections) {
           const cur = byId.get(s.selectionId)!.oddMilli;
           if (!oddsChangeAccepted(s.oddMilli, cur, input.policy)) changes[s.selectionId] = cur;
         }
@@ -120,8 +125,9 @@ export async function placeBets(
 
         // Monta as apostas com a odd atual do banco.
         type Draft = {
-          kind: "SINGLE" | "MULTIPLE" | "SYSTEM";
+          kind: "SINGLE" | "MULTIPLE" | "SYSTEM" | "BUILDER";
           systemSpec?: string;
+          combinedOddMilli?: number;
           quote: Quote;
           legs: Leg[];
         };
@@ -135,6 +141,22 @@ export async function placeBets(
           if (!drafts.length) throw new SlipError("EMPTY", "nenhum valor informado");
         } else if (input.mode === "multiple") {
           drafts.push({ kind: "MULTIPLE", quote: quoteMultiple(legs, input.stakeCents), legs });
+        } else if (input.mode === "builder") {
+          assertStake(input.stakeCents);
+          const ret = comboReturnCents(input.stakeCents, [builderOdd!]);
+          if (ret > MAX_RETURN_CENTS)
+            throw new SlipError("RETURN_TOO_HIGH", "retorno acima do limite");
+          drafts.push({
+            kind: "BUILDER",
+            combinedOddMilli: builderOdd!,
+            quote: {
+              stakeCents: input.stakeCents,
+              potentialReturnCents: ret,
+              oddMilli: builderOdd,
+              lines: 1,
+            },
+            legs,
+          });
         } else {
           drafts.push({
             kind: "SYSTEM",
@@ -157,6 +179,7 @@ export async function placeBets(
               userId,
               kind: d.kind,
               systemSpec: d.systemSpec ?? null,
+              combinedOddMilli: d.combinedOddMilli ?? null,
               stakeCents: d.quote.stakeCents,
               potentialReturnCents: d.quote.potentialReturnCents,
               clientRequestId: drafts.length > 1 ? `${input.requestId}:${i}` : input.requestId,

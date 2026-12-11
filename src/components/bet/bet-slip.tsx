@@ -7,8 +7,11 @@ import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { formatCredits, formatOdd, parseCredits } from "@/lib/format";
 import {
+  assertStake,
   binomial,
   combinedOddMilli,
+  comboReturnCents,
+  MAX_RETURN_CENTS,
   MAX_SYSTEM_SELECTIONS,
   MIN_STAKE_CENTS,
   quoteMultiple,
@@ -21,10 +24,12 @@ import {
   type Quote,
 } from "@/server/domain/betting/slip";
 import { placeBetAction, type PlaceBetResult } from "@/server/betting/actions";
+import { BUILDER_ERRORS } from "@/server/domain/betting/builder";
 import { clearSlip, removeSelection, updateOdds, useSlip, type SlipSelection } from "./slip-store";
+import { useBuilderQuote } from "./use-builder-quote";
 import { useLiveOdds } from "./use-live-odds";
 
-type Mode = "single" | "multiple" | "system";
+type Mode = "single" | "multiple" | "system" | "builder";
 
 const POLICY_KEY = "pulso:odds-policy";
 const policyListeners = new Set<() => void>();
@@ -65,6 +70,7 @@ const ERRORS: Record<string, string> = {
   SYSTEM_INVALID: "Escolha o tamanho das combinações.",
   RETURN_TOO_HIGH: "O retorno passou do limite de 1.000.000,00. Diminua o valor.",
   ODD_INVALID: "Odd inválida.",
+  BUILDER: "Essa combinação não entra no criar aposta.",
   EMPTY: "Digite o valor de pelo menos uma aposta.",
 };
 
@@ -105,12 +111,18 @@ export function BetSlip({
   const sameEvent = new Set(slip.map((s) => s.eventId)).size !== n;
   const canMultiple = n >= 2 && !sameEvent;
   const canSystem = n >= 3 && n <= MAX_SYSTEM_SELECTIONS && !sameEvent;
+  // Todas do mesmo jogo: no lugar de múltipla/sistema, o "criar aposta" (odd conjunta, D19).
+  const oneEvent = n >= 2 && new Set(slip.map((s) => s.eventId)).size === 1;
   const effectiveMode: Mode =
-    mode === "multiple" && !canMultiple
+    (mode === "multiple" && !canMultiple) ||
+    (mode === "system" && !canSystem) ||
+    (mode === "builder" && !oneEvent)
       ? "single"
-      : mode === "system" && !canSystem
-        ? "single"
-        : mode;
+      : mode;
+  const builder = useBuilderQuote(
+    slip.map((s) => s.selectionId),
+    effectiveMode === "builder",
+  );
   const kk = Math.min(Math.max(k, 2), Math.max(2, n - 1));
 
   // Odds: o que o apostador viu (store) contra o que está valendo (servidor).
@@ -150,6 +162,17 @@ export function BetSlip({
       }
       const c = parseCredits(comboStake);
       if (c === null) throw new SlipError("STAKE_INVALID", "");
+      if (effectiveMode === "builder") {
+        const bq = builder.quote;
+        if (!bq) return { q: null, err: null };
+        if (!bq.ok) return { q: null, err: BUILDER_ERRORS[bq.code] };
+        assertStake(c);
+        const ret = comboReturnCents(c, [bq.oddMilli]);
+        return {
+          q: { stakeCents: c, potentialReturnCents: ret, oddMilli: bq.oddMilli, lines: 1 },
+          err: ret > MAX_RETURN_CENTS ? ERRORS.RETURN_TOO_HIGH! : null,
+        };
+      }
       return {
         q: effectiveMode === "multiple" ? quoteMultiple(legs, c) : quoteSystem(legs, kk, c),
         err: null,
@@ -182,7 +205,13 @@ export function BetSlip({
           }
         : effectiveMode === "multiple"
           ? { mode: "multiple" as const, stakeCents: parseCredits(comboStake)! }
-          : { mode: "system" as const, k: kk, stakePerLineCents: parseCredits(comboStake)! };
+          : effectiveMode === "builder"
+            ? {
+                mode: "builder" as const,
+                stakeCents: parseCredits(comboStake)!,
+                oddMilli: quote.q.oddMilli!,
+              }
+            : { mode: "system" as const, k: kk, stakePerLineCents: parseCredits(comboStake)! };
     let res: PlaceBetResult;
     try {
       res = await placeBetAction({ requestId: requestId.current, policy, selections, bet });
@@ -206,9 +235,15 @@ export function BetSlip({
     }
     // Recusa definitiva: o próximo envio é outro pedido.
     requestId.current = null;
-    if (res.code === "ODDS_CHANGED") {
+    if (res.code === "ODDS_CHANGED" && effectiveMode === "builder") {
+      builder.reload();
+      setError("A odd mudou. Confira a nova e confirme de novo.");
+    } else if (res.code === "ODDS_CHANGED") {
       updateOdds(res.changes);
       setError("As odds mudaram. Confira os valores novos e confirme de novo.");
+    } else if (res.code === "BUILDER") {
+      builder.reload();
+      setError(res.message);
     } else {
       setError(ERRORS[res.code] ?? "Não deu para registrar a aposta.");
     }
@@ -258,12 +293,16 @@ export function BetSlip({
     <div className="flex min-h-0 flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
         <div role="radiogroup" aria-label="Tipo de aposta" className="flex min-w-0 gap-1">
-          {(
-            [
-              ["single", "Simples", true],
-              ["multiple", "Múltipla", canMultiple],
-              ["system", "Sistema", canSystem],
-            ] as const
+          {(oneEvent
+            ? ([
+                ["single", "Simples", true],
+                ["builder", "Criar aposta", true],
+              ] as const)
+            : ([
+                ["single", "Simples", true],
+                ["multiple", "Múltipla", canMultiple],
+                ["system", "Sistema", canSystem],
+              ] as const)
           ).map(([m, label, enabled]) => (
             <button
               key={m}
@@ -294,7 +333,12 @@ export function BetSlip({
         </button>
       </div>
 
-      {sameEvent && n >= 2 ? (
+      {oneEvent && effectiveMode !== "builder" ? (
+        <p className="border-b border-line px-4 py-2 text-xs text-fg-muted">
+          Seleções do mesmo jogo: junte em <strong className="font-semibold">Criar aposta</strong>{" "}
+          para uma odd só.
+        </p>
+      ) : sameEvent && !oneEvent ? (
         <p className="border-b border-line px-4 py-2 text-xs text-fg-muted">
           Há duas seleções do mesmo jogo: só dá para apostar em simples.
         </p>
@@ -347,6 +391,19 @@ export function BetSlip({
                   {formatOdd(combinedOddMilli(legs.map((l) => l.oddMilli)))}
                 </span>
               </p>
+            ) : null}
+            {effectiveMode === "builder" ? (
+              <div className="flex flex-col gap-0.5 text-sm">
+                <p className="flex justify-between">
+                  <span className="text-fg-muted">Odd do criar aposta</span>
+                  <span className="tabular font-mono font-semibold" data-testid="builder-odd">
+                    {builder.quote?.ok ? formatOdd(builder.quote.oddMilli) : "—"}
+                  </span>
+                </p>
+                <p className="text-xs text-fg-muted">
+                  Calculada para as seleções juntas, não é o produto das odds.
+                </p>
+              </div>
             ) : null}
             <StakeField
               id={`${ids}-combo`}
@@ -413,7 +470,7 @@ export function BetSlip({
           <Button asChild size="lg">
             <Link href="/entrar">Entrar para apostar</Link>
           </Button>
-        ) : changed.length && policy === "none" ? (
+        ) : changed.length && policy === "none" && effectiveMode !== "builder" ? (
           <Button
             size="lg"
             onClick={() =>
@@ -429,7 +486,9 @@ export function BetSlip({
         ) : (
           <Button
             size="lg"
-            disabled={!quote.q || busy || closed.length > 0 || Boolean(overBalance)}
+            disabled={
+              !quote.q || Boolean(quote.err) || busy || closed.length > 0 || Boolean(overBalance)
+            }
             onClick={submit}
           >
             {busy

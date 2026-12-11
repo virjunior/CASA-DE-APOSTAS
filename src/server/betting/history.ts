@@ -6,7 +6,7 @@ import { prisma } from "@/server/db/prisma";
 import { cashOutLegInclude, cashOutLegs } from "./cashout";
 
 export const BET_STATUS_FILTERS = ["abertas", "resolvidas", "todas"] as const;
-export const BET_KIND_FILTERS = ["todos", "simples", "multipla", "sistema"] as const;
+export const BET_KIND_FILTERS = ["todos", "simples", "multipla", "sistema", "criar"] as const;
 export const PERIOD_FILTERS = ["7d", "30d", "tudo"] as const;
 export type BetStatusFilter = (typeof BET_STATUS_FILTERS)[number];
 export type BetKindFilter = (typeof BET_KIND_FILTERS)[number];
@@ -20,10 +20,14 @@ export function periodStart(period: PeriodFilter, now: Date): Date | undefined {
   return undefined;
 }
 
-const KIND: Record<Exclude<BetKindFilter, "todos">, "SINGLE" | "MULTIPLE" | "SYSTEM"> = {
+const KIND: Record<
+  Exclude<BetKindFilter, "todos">,
+  "SINGLE" | "MULTIPLE" | "SYSTEM" | "BUILDER"
+> = {
   simples: "SINGLE",
   multipla: "MULTIPLE",
   sistema: "SYSTEM",
+  criar: "BUILDER",
 };
 
 export async function listBets(
@@ -87,6 +91,7 @@ export async function listBets(
       id: b.id,
       kind: b.kind,
       systemSpec: b.systemSpec,
+      combinedOddMilli: b.combinedOddMilli,
       status: b.status,
       stakeCents: b.stakeCents,
       potentialReturnCents: b.potentialReturnCents,
