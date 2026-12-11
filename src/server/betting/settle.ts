@@ -5,6 +5,7 @@
  */
 import "server-only";
 import type { PrismaClient } from "@/generated/prisma/client";
+import { remainingReturnCents } from "@/server/domain/betting/cashout";
 import { settleBet, settleSelection, type LegResult } from "@/server/domain/betting/settle";
 import { finalOutcome, type Outcome } from "@/server/domain/events/outcome";
 import { eventStatusAt, type SportSlug } from "@/server/domain/events/status";
@@ -100,12 +101,17 @@ export async function settleDue(
       result: l.selection.result as LegResult,
       stored: l.result as LegResult,
     }));
-    const settlement = settleBet({
+    const full = settleBet({
       kind: bet.kind,
       systemSpec: bet.systemSpec,
       stakeCents: bet.stakeCents,
       legs,
     });
+    // Parte encerrada por cash out já foi paga: liquida só o que ficou em jogo.
+    const settlement = full && {
+      ...full,
+      returnCents: remainingReturnCents(full.returnCents, bet.cashedOutBps),
+    };
 
     const done = await db.$transaction(async (tx) => {
       for (const l of legs)
@@ -114,7 +120,8 @@ export async function settleDue(
       if (!settlement) return false;
 
       const claimed = await tx.bet.updateMany({
-        where: { id: bet.id, status: "OPEN" },
+        // Mesmo `cashedOutBps` que foi lido: um cash out no meio do caminho faz esta volta desistir.
+        where: { id: bet.id, status: "OPEN", cashedOutBps: bet.cashedOutBps },
         data: { status: settlement.status, returnCents: settlement.returnCents, settledAt: now },
       });
       if (claimed.count === 0) return false; // outra execução chegou antes

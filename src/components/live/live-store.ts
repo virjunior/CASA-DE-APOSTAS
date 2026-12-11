@@ -12,6 +12,8 @@ const listeners = new Map<string, Set<() => void>>();
 let source: EventSource | null = null;
 let currentKey = "";
 let pending: ReturnType<typeof setTimeout> | undefined;
+/** Sobe a cada mensagem: snapshot estável para quem assina vários eventos de uma vez. */
+let version = 0;
 
 function reconnect() {
   clearTimeout(pending);
@@ -26,6 +28,7 @@ function reconnect() {
     source = new EventSource(`/api/live?ids=${encodeURIComponent(key)}`);
     source.onmessage = (e: MessageEvent<string>) => {
       const msg = JSON.parse(e.data) as LivePayload;
+      version++;
       for (const [id, payload] of Object.entries(msg)) {
         data.set(id, payload);
         listeners.get(id)?.forEach((l) => l());
@@ -60,4 +63,24 @@ export function useLiveEvent(eventId: string | null): LiveEventPayload | undefin
     () => (eventId ? data.get(eventId) : undefined),
     () => undefined,
   );
+}
+
+/** Vários eventos de uma vez (cash out de múltipla). Devolve um leitor do último estado de cada um. */
+export function useLiveEvents(
+  eventIds: readonly string[],
+): (id: string) => LiveEventPayload | undefined {
+  const key = eventIds.join(",");
+  const sub = useCallback(
+    (cb: () => void) => {
+      const offs = key ? key.split(",").map((id) => subscribe(id, cb)) : [];
+      return () => offs.forEach((off) => off());
+    },
+    [key],
+  );
+  useSyncExternalStore(
+    sub,
+    () => version,
+    () => 0,
+  );
+  return (id) => data.get(id);
 }

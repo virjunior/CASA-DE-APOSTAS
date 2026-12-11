@@ -218,7 +218,7 @@ function RaceCard({ detail, title }: { detail: EventDetail; title: string }) {
       <h2 id="corredores" className="font-display text-xl font-semibold uppercase">
         Corredores
       </h2>
-      <div className="overflow-x-auto rounded-md border border-line bg-surface">
+      <div className="relative overflow-x-auto rounded-md border border-line bg-surface">
         <table className="w-full min-w-[38rem] text-sm">
           <caption className="sr-only">Corredores, jóqueis e odds de {title}</caption>
           <thead className="text-left text-xs text-fg-muted">

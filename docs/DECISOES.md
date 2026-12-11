@@ -143,3 +143,16 @@ escada (passo 0,01 até 10, depois 0,05, 0,5, 1, 5), nunca a favor do apostador.
 - **SSE** em `/api/live?ids=` (até 50): mensagem a cada 2 s com o estado **inteiro** dos eventos pedidos (não só o
   que mudou) e `retry: 2000`; a conexão fecha em 55 s (limite de função) e o navegador reconecta sem perder nada.
   No cliente, uma conexão só para todos os componentes da página (`live-store.ts`).
+
+## D18 — Cash out: odd feita ÷ odd atual, parcial por fração do que resta (11/12/2026)
+- **Valor** = valor apostado × Π (odd feita ÷ odd atual) nas pernas em aberto × resultado das já resolvidas; sistema
+  soma as linhas. A odd atual já carrega a margem da casa, então não há taxa extra: com a odd parada, encerrar
+  devolve o valor apostado. Conta pura em `domain/betting/cashout.ts`, a mesma no servidor e no navegador (que
+  refaz o valor com as odds do SSE nos jogos ao vivo).
+- **Sem cash out** com mercado suspenso/fechado, perna perdida (fora de sistema), nada pendente ou valor < 0,10.
+- **Parcial:** 25/50/75% ou tudo do que resta. `Bet.cashedOutBps` guarda a parte já encerrada; a liquidação paga
+  só o resto (`remainingReturnCents`). A aposta segue `OPEN` (com selo "Encerrada em parte" na tela) até liquidar;
+  encerrar tudo vira `CASHED_OUT` com `returnCents` = soma dos encerramentos. `PARTIAL_CASHED` do schema fica sem uso.
+- **Sem pagar duas vezes:** o UPDATE da aposta exige o mesmo `cashedOutBps` que foi lido (vale para cash out contra
+  cash out e cash out contra liquidação). Se o valor de agora for menor que o que a pessoa viu, nada é feito e a
+  tela mostra o novo; igual ou maior passa.

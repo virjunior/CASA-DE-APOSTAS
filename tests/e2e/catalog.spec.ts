@@ -102,4 +102,17 @@ test.describe("catálogo", () => {
       expect(overflow).toBeLessThanOrEqual(0);
     }
   });
+
+  test("no celular, nenhuma página rola para o lado", async ({ page }, info) => {
+    test.skip(info.project.name !== "mobile", "só no celular");
+    for (const url of ["/esportes", "/esportes/futebol", "/ao-vivo", "/apostas", "/extrato"]) {
+      await page.goto(url);
+      await expect(page.locator("h1").first()).toBeVisible();
+      await page.waitForTimeout(1500); // listas e chips chegam em streaming
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, url).toBeLessThanOrEqual(0);
+    }
+  });
 });

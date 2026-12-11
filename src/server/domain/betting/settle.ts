@@ -93,7 +93,7 @@ export function settleSelection(
 }
 
 /** Fator de cada perna em 1/2000 (WIN = 2×odd): meia vitória vira número inteiro sem perder precisão. */
-function factor2000(result: FinalResult, oddMilli: number): bigint {
+export function factor2000(result: FinalResult, oddMilli: number): bigint {
   switch (result) {
     case "WIN":
       return BigInt(oddMilli * 2);

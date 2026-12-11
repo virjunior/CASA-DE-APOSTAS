@@ -3,6 +3,7 @@ import "server-only";
 import type { LedgerType, Prisma } from "@/generated/prisma/client";
 import type { MarketTypeName } from "@/lib/markets";
 import { prisma } from "@/server/db/prisma";
+import { cashOutLegInclude, cashOutLegs } from "./cashout";
 
 export const BET_STATUS_FILTERS = ["abertas", "resolvidas", "todas"] as const;
 export const BET_KIND_FILTERS = ["todos", "simples", "multipla", "sistema"] as const;
@@ -43,26 +44,31 @@ export async function listBets(
     orderBy: [{ placedAt: "desc" }, { id: "desc" }],
     take: f.limit + 1,
     include: {
+      cashOuts: { select: { amountCents: true } },
       legs: {
         include: {
+          ...cashOutLegInclude,
           selection: {
             select: {
+              ...cashOutLegInclude.selection.select,
               label: true,
               market: {
                 select: {
-                  type: true,
-                  lineX100: true,
+                  ...cashOutLegInclude.selection.select.market.select,
                   event: {
                     select: {
-                      id: true,
+                      ...cashOutLegInclude.selection.select.market.select.event.select,
                       name: true,
                       startsAt: true,
                       homeScore: true,
                       awayScore: true,
-                      competition: { select: { name: true } },
+                      competition: { select: { name: true, sport: { select: { slug: true } } } },
                       participants: {
                         where: { role: { in: ["HOME", "AWAY"] } },
-                        select: { role: true, participant: { select: { name: true } } },
+                        select: {
+                          role: true,
+                          participant: { select: { name: true, rating: true } },
+                        },
                       },
                     },
                   },
@@ -85,6 +91,10 @@ export async function listBets(
       stakeCents: b.stakeCents,
       potentialReturnCents: b.potentialReturnCents,
       returnCents: b.returnCents,
+      cashedOutBps: b.cashedOutBps,
+      cashedOutCents: b.cashOuts.reduce((sum, c) => sum + c.amountCents, 0),
+      /** Pernas para a conta do cash out; só em aposta aberta. */
+      cashOutLegs: b.status === "OPEN" ? cashOutLegs(b.legs, now) : null,
       placedAt: b.placedAt,
       settledAt: b.settledAt,
       legs: b.legs.map((l) => {

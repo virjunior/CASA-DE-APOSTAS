@@ -4,7 +4,9 @@ import { cn } from "cn";
 import { formatCredits, formatKickoff, formatOdd } from "@/lib/format";
 import { marketTitle } from "@/lib/markets";
 import type { BetView } from "@/server/betting/history";
+import { remainingReturnCents } from "@/server/domain/betting/cashout";
 import { parseSystem, systemName } from "@/server/domain/betting/slip";
+import { CashOutPanel } from "./cash-out-panel";
 
 const STATUS: Record<BetView["status"], { label: string; className: string }> = {
   OPEN: { label: "Em aberto", className: "border-line-strong text-fg" },
@@ -34,8 +36,9 @@ export function betKindLabel(b: Pick<BetView, "kind" | "systemSpec" | "legs">): 
 }
 
 export function BetCard({ bet: b, now }: { bet: BetView; now: Date }) {
-  const status = STATUS[b.status];
   const open = b.status === "OPEN" || b.status === "PARTIAL_CASHED";
+  const partial = open && b.cashedOutBps > 0;
+  const status = STATUS[partial ? "PARTIAL_CASHED" : b.status];
   return (
     <li
       className="flex flex-col rounded-md border border-line bg-surface"
@@ -103,6 +106,16 @@ export function BetCard({ bet: b, now }: { bet: BetView; now: Date }) {
       <dl className="grid grid-cols-2 gap-y-1 border-t border-line px-4 py-3 text-sm">
         <dt className="text-fg-muted">Valor apostado</dt>
         <dd className="text-right tabular font-mono">{formatCredits(b.stakeCents)}</dd>
+        {b.cashedOutCents > 0 && b.status !== "CASHED_OUT" ? (
+          <>
+            <dt className="text-fg-muted">
+              {!open ? "Encerrado antes" : `Já encerrado (${Math.round(b.cashedOutBps / 100)}%)`}
+            </dt>
+            <dd className="text-right tabular font-mono" data-testid="bet-cashed">
+              {formatCredits(b.cashedOutCents)}
+            </dd>
+          </>
+        ) : null}
         <dt className="text-fg-muted">{open ? "Retorno potencial" : "Retorno"}</dt>
         <dd
           className={cn(
@@ -111,9 +124,25 @@ export function BetCard({ bet: b, now }: { bet: BetView; now: Date }) {
           )}
           data-testid="bet-return"
         >
-          {formatCredits(open ? b.potentialReturnCents : (b.returnCents ?? 0))}
+          {formatCredits(
+            open
+              ? remainingReturnCents(b.potentialReturnCents, b.cashedOutBps)
+              : (b.returnCents ?? 0),
+          )}
         </dd>
       </dl>
+      {b.cashOutLegs ? (
+        <CashOutPanel
+          betId={b.id}
+          bet={{
+            kind: b.kind,
+            systemSpec: b.systemSpec,
+            stakeCents: b.stakeCents,
+            cashedOutBps: b.cashedOutBps,
+          }}
+          legs={b.cashOutLegs}
+        />
+      ) : null}
     </li>
   );
 }

@@ -54,3 +54,5 @@ Primeira vez: `cp .env.example .env` → `pnpm install` → `pnpm db:up` → `pn
 - **Verde-ácido no tema claro some (1,04:1):** para preenchimento que precisa aparecer, usar `primary`; para texto/ícone/barra, `acid-ink`.
 - **Prints do Playwright MCP** só podem ser salvos dentro do projeto: vão para `.playwright-mcp/` (no .gitignore).
 - **Aviso de peer do ESLint 10** vem de plugins do `eslint-config-next`; o lint roda limpo.
+- **`select` do Prisma com spread:** chave repetida depois do `...spread` substitui a de dentro sem erro de tipo (o histórico perdeu `sport` e `rating` assim). Juntar os campos à mão.
+- **`sr-only` dentro de faixa rolável:** é `absolute`; sem `relative` no contêiner `overflow-x-auto`, escapa e alarga a página no celular (deslocava o botão fixo do bilhete). Teste "nenhuma página rola para o lado" no catalog.spec.

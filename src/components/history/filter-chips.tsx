@@ -32,7 +32,7 @@ export function FilterChips({
     return qs ? `${basePath}?${qs}` : basePath;
   };
   return (
-    <nav aria-label={label} className="-mx-4 [scrollbar-width:none] overflow-x-auto px-4">
+    <nav aria-label={label} className="relative -mx-4 [scrollbar-width:none] overflow-x-auto px-4">
       <ul className="flex w-max gap-2">
         {options.map((o) => {
           const active = o.value === current;

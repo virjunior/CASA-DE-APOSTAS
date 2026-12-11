@@ -184,7 +184,8 @@
   }
   @keyframes odd-flash {
     from {
-      background-color: color-mix(in oklab, currentColor 22%, transparent);
+      /* 12%: com 22% o vermelho de queda caía para 4,25:1 no começo do piscar (axe pegou). */
+      background-color: color-mix(in oklab, currentColor 12%, transparent);
     }
     to {
       background-color: transparent;

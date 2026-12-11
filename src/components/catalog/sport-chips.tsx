@@ -8,7 +8,7 @@ export async function SportChips({ active }: { active?: string }) {
   await connection();
   const sports = await listSports(new Date());
   return (
-    <nav aria-label="Esportes" className="-mx-4 overflow-x-auto px-4 lg:hidden">
+    <nav aria-label="Esportes" className="relative -mx-4 overflow-x-auto px-4 lg:hidden">
       <ul className="flex w-max gap-2 pb-1">
         {sports.map((s) => (
           <li key={s.slug}>

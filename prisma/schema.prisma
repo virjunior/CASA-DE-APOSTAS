@@ -423,6 +423,8 @@ model Bet {
   stakeCents           Int
   potentialReturnCents Int
   returnCents          Int?
+  /// Parte já encerrada por cash out, em pontos-base da aposta original (10000 = toda).
+  cashedOutBps         Int       @default(0)
   status               BetStatus @default(OPEN)
   placedAt             DateTime  @default(now())
   settledAt            DateTime?
