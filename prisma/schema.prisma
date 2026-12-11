@@ -1,6 +1,6 @@
 // PULSO — esquema completo (fase 2).
 // Regras: dinheiro em centavos (Int), odds em milésimos (Int), linhas de mercado ×100 (Int). Nada de float em valor.
-// As tabelas de sessão/conta do Better Auth entram na fase 3, geradas pela CLI dele; aqui fica o User compatível.
+// User, Session, Account e Verification seguem o esquema central do Better Auth (fase 3).
 
 generator client {
   provider = "prisma-client"
@@ -28,12 +28,59 @@ model User {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
+  sessions      Session[]
+  accounts      Account[]
   wallet        Wallet?
   bets          Bet[]
   favorites     Favorite[]
   notifications Notification[]
   responsible   ResponsibleSettings?
   auditLogs     AuditLog[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+/// Login por provedor: "credential" guarda o hash da senha; "google" guarda os tokens do OAuth.
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
 }
 
 model Wallet {

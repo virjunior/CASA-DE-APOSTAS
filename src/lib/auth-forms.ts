@@ -1,0 +1,54 @@
+/** Validação dos formulários de entrada e cadastro, e tradução dos erros do Better Auth. */
+import { z } from "zod";
+
+const email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email("Confira o e-mail: falta algo no endereço."));
+
+export const signInSchema = z.object({
+  email,
+  password: z.string().min(1, "Digite a senha."),
+});
+
+export const signUpSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Digite seu nome, com pelo menos 2 letras.")
+    .max(60, "Use até 60 caracteres no nome."),
+  email,
+  password: z
+    .string()
+    .min(8, "A senha precisa de pelo menos 8 caracteres.")
+    .max(128, "Use até 128 caracteres na senha."),
+  adult: z.boolean().refine((v) => v, "Confirme que tem 18 anos ou mais."),
+});
+
+export type FieldErrors = Partial<Record<string, string>>;
+
+/** Primeiro erro de cada campo, pronto para exibir. */
+export function fieldErrors(error: z.ZodError): FieldErrors {
+  const out: FieldErrors = {};
+  for (const issue of error.issues) {
+    const key = String(issue.path[0] ?? "form");
+    out[key] ??= issue.message;
+  }
+  return out;
+}
+
+/** Mensagem para o erro que volta do Better Auth (código e status HTTP). */
+export function authErrorMessage(
+  err: { code?: string; status?: number } | null | undefined,
+): string {
+  const code = err?.code ?? "";
+  if (err?.status === 429) return "Muitas tentativas seguidas. Espere um minuto e tente de novo.";
+  if (code.startsWith("USER_ALREADY_EXISTS"))
+    return "Já existe uma conta com este e-mail. Entre com ele.";
+  if (code === "INVALID_EMAIL_OR_PASSWORD") return "E-mail ou senha não conferem.";
+  if (code === "PASSWORD_TOO_SHORT") return "A senha precisa de pelo menos 8 caracteres.";
+  if (code === "PASSWORD_TOO_LONG") return "Use até 128 caracteres na senha.";
+  if (code === "INVALID_EMAIL") return "Confira o e-mail: falta algo no endereço.";
+  return "Não deu para concluir agora. Tente de novo em instantes.";
+}

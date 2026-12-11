@@ -6,7 +6,9 @@ test("home carrega com a marca e o aviso de demo", async ({ page }) => {
 
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "PULSO" })).toBeVisible();
-  await expect(page.getByText(/créditos fictícios/)).toBeVisible();
+  await expect(page.getByRole("note", { name: "Aviso de demonstração" })).toContainText(
+    "créditos fictícios",
+  );
   await expect(page).toHaveTitle(/PULSO/);
   expect(errors).toEqual([]);
 });
