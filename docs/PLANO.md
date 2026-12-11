@@ -14,7 +14,7 @@ Decisões e o motivo de cada uma: [DECISOES.md](DECISOES.md).
 
 | # | Fase | Pronto quando | Status |
 |---|---|---|---|
-| 0 | **Fundação:** Next (TS strict), Tailwind, shadcn, ESLint/Prettier, Vitest, Playwright, docker-compose Postgres, Prisma, `.env.example`, gitleaks ok | `dev`, `test`, `e2e` (1 smoke) e `db:migrate` rodam limpos | ⬜ |
+| 0 | **Fundação:** Next (TS strict), Tailwind, shadcn, ESLint/Prettier, Vitest, Playwright, Postgres local (`prisma dev`, D09), Prisma, `.env.example`, gitleaks ok | `dev`, `test`, `e2e` (1 smoke) e `db:migrate` rodam limpos | ✅ 11/12/2026 · d9bbb71 |
 | 1 | **Marca + design system:** logo SVG, tokens, fontes, tema escuro/claro, `/design-system` | página mostra cores, tipos, espaços, raios, sombras, easing, componentes base; contraste medido e anotado | ⬜ |
 | 2 | **Schema completo + seed rico + motor de odds** (prob→margem→odd, remoção de margem) | `db:seed` cria todos os esportes/ligas; testes do motor passam | ⬜ |
 | 3 | **Auth** (e-mail/senha + Google, Better Auth) + carteira 1.000 créditos + ledger + banner demo | cadastro→login→saldo 1.000; teste de transação de carteira | ⬜ |
