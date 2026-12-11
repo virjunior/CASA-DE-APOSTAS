@@ -35,3 +35,8 @@ export async function expectNoAxeViolations(page: Page) {
     results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`),
   ).toEqual([]);
 }
+
+/** Linhas de jogos que ainda não começaram: odd estável, sem suspensão do ao vivo. */
+export function upcomingRows(page: Page) {
+  return page.getByTestId("event-row").filter({ hasNot: page.getByTestId("live-badge") });
+}

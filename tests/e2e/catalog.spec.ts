@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectNoAxeViolations, signUp } from "./helpers";
+import { expectNoAxeViolations, signUp, upcomingRows } from "./helpers";
 
 test.describe("catálogo", () => {
   test("esportes → liga → jogo, com mercados do seed", async ({ page }) => {
@@ -15,7 +15,7 @@ test.describe("catálogo", () => {
       .click();
     await expect(page.getByRole("heading", { level: 1, name: "Liga Nacional A" })).toBeVisible();
 
-    await page.getByTestId("event-row").first().getByRole("link").first().click();
+    await upcomingRows(page).first().getByRole("link").first().click();
     await expect(page).toHaveURL(/\/evento\//);
     await expect(page.getByRole("region", { name: "Resultado final" })).toBeVisible();
     await expect(page.getByTestId("market").first().getByRole("button").first()).toBeEnabled();
@@ -23,7 +23,7 @@ test.describe("catálogo", () => {
 
   test("odd escolhida fica marcada entre páginas e entre abas", async ({ page, context }) => {
     await page.goto("/esportes/futebol");
-    const row = page.getByTestId("event-row").first();
+    const row = upcomingRows(page).first();
     const odd = row.getByRole("button", { name: /^X / });
     await odd.click();
     await expect(odd).toHaveAttribute("aria-pressed", "true");
@@ -31,7 +31,7 @@ test.describe("catálogo", () => {
     // Outra aba enxerga a mesma escolha; desmarcar lá desmarca aqui.
     const other = await context.newPage();
     await other.goto("/esportes/futebol");
-    const otherOdd = other.getByTestId("event-row").first().getByRole("button", { name: /^X / });
+    const otherOdd = upcomingRows(other).first().getByRole("button", { name: /^X / });
     await expect(otherOdd).toHaveAttribute("aria-pressed", "true");
     await otherOdd.click();
     await expect(odd).toHaveAttribute("aria-pressed", "false");
@@ -46,7 +46,12 @@ test.describe("catálogo", () => {
 
   test("evento inexistente mostra página de não encontrado", async ({ page }) => {
     await page.goto("/evento/nao-existe");
-    await expect(page.getByText(/não encontrad/i).first()).toBeVisible();
+    await expect(
+      page
+        .locator("body")
+        .getByText(/não encontrad/i)
+        .first(),
+    ).toBeVisible();
   });
 
   test("favoritar pede login e depois aparece em Favoritos", async ({ page }) => {

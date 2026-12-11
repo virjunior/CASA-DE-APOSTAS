@@ -6,12 +6,8 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { MAIN_MARKET, type MarketTypeName } from "@/lib/markets";
 import { prisma } from "@/server/db/prisma";
-import {
-  DURATION_MIN,
-  elapsedMinute,
-  eventStatusAt,
-  type LiveStatus,
-} from "@/server/domain/events/status";
+import { DURATION_MIN, eventStatusAt, type LiveStatus } from "@/server/domain/events/status";
+import { currentMarketOdds, liveViewFor, type LiveView } from "@/server/live/live";
 
 const MAX_DURATION_MS = Math.max(...Object.values(DURATION_MIN)) * 60_000;
 
@@ -50,7 +46,8 @@ export type EventCard = {
   name: string | null;
   startsAt: Date;
   status: LiveStatus;
-  minute: number | null;
+  /** Estado do simulador quando ao vivo (relógio, placar, lances). */
+  live: LiveView | null;
   homeScore: number | null;
   awayScore: number | null;
   sport: { slug: string; name: string };
@@ -63,17 +60,19 @@ export type EventCard = {
   details: Record<string, string | number> | null;
 };
 
-function toMarket(m: ListRow["markets"][number]): MarketView {
+/** Mercado com as odds do momento: ao vivo, as do simulador; senão, as do banco. */
+function toMarket(m: ListRow["markets"][number], e: ListRow, now: Date): MarketView {
+  const cur = currentMarketOdds(e, m, now);
   return {
     id: m.id,
     type: m.type as MarketTypeName,
     lineX100: m.lineX100,
-    status: m.status,
+    status: cur.open ? m.status : m.status === "OPEN" ? "SUSPENDED" : m.status,
     selections: m.selections.map((s) => ({
       id: s.id,
       code: s.code,
       label: s.label,
-      oddMilli: s.oddMilli,
+      oddMilli: cur.odds[s.id] ?? s.oddMilli,
     })),
   };
 }
@@ -90,20 +89,21 @@ function toCard(e: ListRow, now: Date): EventCard {
   };
   const mainType = MAIN_MARKET[sport.slug];
   const main = e.markets.find((m) => m.type === mainType) ?? e.markets[0];
+  const live = status === "LIVE" ? liveViewFor(e, now) : null;
   return {
     id: e.id,
     kind: e.kind,
     name: e.name,
     startsAt: e.startsAt,
     status,
-    minute: status === "LIVE" ? elapsedMinute(e.startsAt, now) : null,
-    homeScore: e.homeScore,
-    awayScore: e.awayScore,
+    live,
+    homeScore: live ? live.home : e.homeScore,
+    awayScore: live ? live.away : e.awayScore,
     sport: { slug: sport.slug, name: sport.name },
     competition: { id: e.competition.id, slug: e.competition.slug, name: e.competition.name },
     home: side("HOME"),
     away: side("AWAY"),
-    mainMarket: main ? toMarket(main) : null,
+    mainMarket: main ? toMarket(main, e, now) : null,
     marketCount: e._count.markets,
     runnerCount: e._count.runners,
     details: (e.details as Record<string, string | number> | null) ?? null,
@@ -257,7 +257,7 @@ export async function getEvent(id: string, now: Date) {
   if (!e) return null;
   return {
     card: toCard(e, now),
-    markets: e.markets.map(toMarket),
+    markets: e.markets.map((m) => toMarket(m, e, now)),
     runners: e.runners.map((r) => ({
       id: r.id,
       number: r.number,

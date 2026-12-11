@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectNoAxeViolations, signUp } from "./helpers";
+import { expectNoAxeViolations, signUp, upcomingRows } from "./helpers";
 
 async function placeSingle(page: Page, stake: string) {
   await page.goto("/esportes/futebol");
-  const odd = page.getByTestId("event-row").first().getByRole("button", { name: /^1 / });
+  const odd = upcomingRows(page).first().getByRole("button", { name: /^1 / });
   await odd.click();
   const sheetButton = page.getByRole("button", { name: /^Bilhete ·/ });
   const slip = (await sheetButton.isVisible())

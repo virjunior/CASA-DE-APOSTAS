@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectNoAxeViolations, signUp } from "./helpers";
+import { expectNoAxeViolations, signUp, upcomingRows } from "./helpers";
 
 /** O bilhete fica na coluna da direita no desktop largo e numa gaveta embaixo nas telas menores. */
 async function openSlip(page: Page) {
@@ -13,7 +13,7 @@ async function openSlip(page: Page) {
 
 async function pickHomeWins(page: Page, count: number) {
   await page.goto("/esportes/futebol");
-  const rows = page.getByTestId("event-row");
+  const rows = upcomingRows(page);
   for (let i = 0; i < count; i++) {
     const odd = rows.nth(i).getByRole("button", { name: /^1 / });
     await odd.click();

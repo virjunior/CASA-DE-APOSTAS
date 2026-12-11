@@ -8,6 +8,8 @@ import { eventTitle } from "@/components/catalog/event-row";
 import { FavoriteButton } from "@/components/catalog/favorite-button";
 import { LiveBadge } from "@/components/catalog/live-badge";
 import { PageHeading } from "@/components/catalog/page-heading";
+import { LiveMarketNote } from "@/components/live/live-market-note";
+import { LiveScoreboard } from "@/components/live/live-scoreboard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDayHeading, formatTime } from "@/lib/format";
 import { marketTitle } from "@/lib/markets";
@@ -63,7 +65,7 @@ async function EventContent({ id }: { id: string }) {
         }
       >
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {e.status === "LIVE" ? <LiveBadge minute={e.minute} sport={e.sport.slug} /> : null}
+          {e.status === "LIVE" ? <LiveBadge eventId={e.id} clock={e.live?.clock} /> : null}
           <time dateTime={e.startsAt.toISOString()} className="first-letter:uppercase">
             {formatDayHeading(e.startsAt, v.now)}, {formatTime(e.startsAt)}
           </time>
@@ -71,7 +73,13 @@ async function EventContent({ id }: { id: string }) {
         </span>
       </PageHeading>
 
-      {e.home && e.away ? <Scoreboard detail={detail} /> : null}
+      {e.home && e.away ? (
+        e.live ? (
+          <LiveScoreboard eventId={e.id} home={e.home.name} away={e.away.name} initial={e.live} />
+        ) : (
+          <Scoreboard detail={detail} />
+        )
+      ) : null}
 
       {e.status === "FINISHED" ? (
         <EmptyState title="Fim de jogo">
@@ -90,6 +98,7 @@ async function EventContent({ id }: { id: string }) {
               market={m}
               eventId={e.id}
               eventName={title}
+              live={e.status === "LIVE"}
               shorten={shortener(e)}
             />
           ))}
@@ -147,11 +156,13 @@ function MarketCard({
   market: m,
   eventId,
   eventName,
+  live,
   shorten,
 }: {
   market: MarketView;
   eventId: string;
   eventName: string;
+  live: boolean;
   shorten: (label: string) => string;
 }) {
   const title = marketTitle(m.type, m.lineX100);
@@ -169,9 +180,12 @@ function MarketCard({
     >
       <h3 className="mb-3 flex items-center gap-2 font-semibold">
         {title}
-        {m.status === "SUSPENDED" ? (
-          <span className="text-sm font-normal text-fg-muted">· suspenso</span>
-        ) : null}
+        <LiveMarketNote
+          eventId={eventId}
+          marketId={m.id}
+          suspended={m.status === "SUSPENDED"}
+          live={live}
+        />
       </h3>
       <div className={cn("grid gap-2", cols)}>
         {m.selections.map((s) => (
@@ -186,6 +200,7 @@ function MarketCard({
             shortLabel={shorten(s.label)}
             oddMilli={s.oddMilli}
             suspended={m.status === "SUSPENDED"}
+            live={live}
           />
         ))}
       </div>

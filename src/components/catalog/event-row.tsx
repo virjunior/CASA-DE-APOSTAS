@@ -5,6 +5,7 @@ import { formatKickoff, formatTime } from "@/lib/format";
 import { marketTitle } from "@/lib/markets";
 import type { EventCard } from "@/server/catalog/queries";
 import { FavoriteButton } from "./favorite-button";
+import { LiveScore } from "@/components/live/live-score";
 import { LiveBadge } from "./live-badge";
 
 export function eventTitle(e: Pick<EventCard, "home" | "away" | "name" | "competition">): string {
@@ -44,7 +45,7 @@ export function EventRow({ event: e, now, favorite, showCompetition = false }: P
       >
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
           {e.status === "LIVE" ? (
-            <LiveBadge minute={e.minute} sport={e.sport.slug} />
+            <LiveBadge eventId={e.id} clock={e.live?.clock} />
           ) : (
             <time dateTime={e.startsAt.toISOString()} className="tabular">
               {e.status === "SCHEDULED" ? formatKickoff(e.startsAt, now) : formatTime(e.startsAt)}
@@ -55,9 +56,27 @@ export function EventRow({ event: e, now, favorite, showCompetition = false }: P
         {e.home && e.away ? (
           <span className="mt-1 grid grid-cols-[1fr_auto] gap-x-3 text-base font-medium group-hover/ev:underline">
             <span className="truncate">{e.home.name}</span>
-            <span className="text-right tabular font-mono">{e.homeScore ?? ""}</span>
+            {e.status === "LIVE" ? (
+              <LiveScore
+                eventId={e.id}
+                side="home"
+                initial={e.homeScore}
+                className="text-right tabular font-mono"
+              />
+            ) : (
+              <span className="text-right tabular font-mono">{e.homeScore ?? ""}</span>
+            )}
             <span className="truncate">{e.away.name}</span>
-            <span className="text-right tabular font-mono">{e.awayScore ?? ""}</span>
+            {e.status === "LIVE" ? (
+              <LiveScore
+                eventId={e.id}
+                side="away"
+                initial={e.awayScore}
+                className="text-right tabular font-mono"
+              />
+            ) : (
+              <span className="text-right tabular font-mono">{e.awayScore ?? ""}</span>
+            )}
           </span>
         ) : (
           <span className="mt-1 block truncate text-base font-medium group-hover/ev:underline">
@@ -105,6 +124,7 @@ export function EventRow({ event: e, now, favorite, showCompetition = false }: P
               shortLabel={shortLabel(s.code, s.label, e)}
               oddMilli={s.oddMilli}
               suspended={suspended}
+              live={e.status === "LIVE"}
             />
           ))
         ) : e.kind === "RACE" && e.status !== "FINISHED" ? (

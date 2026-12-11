@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { prisma } from "@/server/db/prisma";
 import { eventStatusAt } from "@/server/domain/events/status";
+import { currentMarketOdds } from "@/server/live/live";
 
 export type OddsSnapshot = Record<string, { oddMilli: number; open: boolean }>;
 
@@ -20,12 +21,23 @@ export async function GET(req: NextRequest) {
           result: true,
           market: {
             select: {
+              id: true,
+              type: true,
+              lineX100: true,
+              marginBps: true,
               status: true,
+              selections: { select: { id: true, code: true, oddMilli: true } },
               event: {
                 select: {
+                  id: true,
+                  simSeed: true,
+                  details: true,
                   startsAt: true,
                   status: true,
                   competition: { select: { sport: { select: { slug: true } } } },
+                  participants: {
+                    select: { role: true, participant: { select: { rating: true } } },
+                  },
                 },
               },
             },
@@ -41,12 +53,10 @@ export async function GET(req: NextRequest) {
       { startsAt: ev.startsAt, status: ev.status, sportSlug: ev.competition.sport.slug },
       now,
     );
+    const cur = currentMarketOdds(ev, r.market, now);
     out[r.id] = {
-      oddMilli: r.oddMilli,
-      open:
-        r.market.status === "OPEN" &&
-        r.result === "PENDING" &&
-        (st === "SCHEDULED" || st === "LIVE"),
+      oddMilli: cur.odds[r.id] ?? r.oddMilli,
+      open: cur.open && r.result === "PENDING" && (st === "SCHEDULED" || st === "LIVE"),
     };
   }
   return Response.json(out, { headers: { "Cache-Control": "no-store" } });

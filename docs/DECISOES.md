@@ -129,3 +129,17 @@ escada (passo 0,01 até 10, depois 0,05, 0,5, 1, 5), nunca a favor do apostador.
   pernas devolvidas = `VOID` (devolve o valor); com prêmio = `PAYOUT` no ledger; devolução parcial = `REFUND`.
 - Mercado sem regra de liquidação ainda (escanteios, cartões...) fica pendente em vez de pagar ou perder por engano.
 - **Testes de banco em sequência** (projeto `db` do Vitest): o PGlite devolvia resultado vazio com conexões em paralelo.
+
+## D17 — Ao vivo: linha do tempo pura, odds calculadas na leitura, SSE com estado completo (11/12/2026)
+- **Linha do tempo** = função pura do evento (`domain/live/timeline.ts`): parte do resultado final da D16 e espalha
+  gols, cartões, escanteios, cestas e sets no tempo. O estado num instante (`liveStateAt`) dá relógio, placar,
+  parciais, lances recentes e suspensão. Nada é gravado: qualquer servidor chega ao mesmo número.
+- **Odds ao vivo** calculadas na hora (`domain/live/odds.ts`): futebol por Poisson com o λ que falta e o placar
+  atual; basquete pela normal; sets pelo Elo. Margem da casa aplicada igual ao pré-jogo. Mercado fecha se já estiver
+  decidido (prob. > 97%), se não tiver modelo ao vivo (mercados avançados, turfe correndo) ou por 1 min após gol ou
+  vermelho.
+- **Uma porta só:** catálogo, bilhete (`/api/odds`), aposta (`placeBets`) e SSE leem a odd por `currentMarketOdds`,
+  então o que se vê é o que se aposta; a mudança cai no fluxo de "odd mudou" da fase 5.
+- **SSE** em `/api/live?ids=` (até 50): mensagem a cada 2 s com o estado **inteiro** dos eventos pedidos (não só o
+  que mudou) e `retry: 2000`; a conexão fecha em 55 s (limite de função) e o navegador reconecta sem perder nada.
+  No cliente, uma conexão só para todos os componentes da página (`live-store.ts`).

@@ -15,6 +15,7 @@ import {
   type Quote,
 } from "@/server/domain/betting/slip";
 import { eventStatusAt } from "@/server/domain/events/status";
+import { currentMarketOdds } from "@/server/live/live";
 import { InsufficientFundsError, postEntry, type Tx } from "@/server/wallet/wallet";
 
 export type PlaceInput = {
@@ -68,16 +69,32 @@ export async function placeBets(
           where: { id: { in: ids } },
           include: {
             market: {
-              include: { event: { include: { competition: { include: { sport: true } } } } },
+              include: {
+                selections: { select: { id: true, code: true, oddMilli: true } },
+                event: {
+                  include: {
+                    competition: { include: { sport: true } },
+                    participants: {
+                      select: { role: true, participant: { select: { rating: true } } },
+                    },
+                  },
+                },
+              },
             },
           },
         });
-        const byId = new Map(rows.map((r) => [r.id, r]));
+        // Odd e situação de agora: ao vivo é calculada, antes do início é a do banco (a mesma conta do SSE).
+        const byId = new Map(
+          rows.map((r) => {
+            const cur = currentMarketOdds(r.market.event, r.market, now);
+            return [r.id, { ...r, oddMilli: cur.odds[r.id] ?? r.oddMilli, open: cur.open }];
+          }),
+        );
 
-        // Fechadas: sumiu, mercado não está aberto, ou evento já acabou.
+        // Fechadas: sumiu, mercado fechado ou suspenso, ou evento já acabou.
         const closed = ids.filter((id) => {
           const r = byId.get(id);
-          if (!r || r.market.status !== "OPEN" || r.result !== "PENDING") return true;
+          if (!r || !r.open || r.result !== "PENDING") return true;
           const ev = r.market.event;
           const st = eventStatusAt(
             { startsAt: ev.startsAt, status: ev.status, sportSlug: ev.competition.sport.slug },

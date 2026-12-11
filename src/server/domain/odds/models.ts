@@ -47,7 +47,11 @@ function poissonPmf(lambda: number, max: number): number[] {
   return out;
 }
 
-export function footballMarkets(lambdaHome: number, lambdaAway: number) {
+/**
+ * Probabilidades dos mercados de futebol com gols Poisson independentes. Ao vivo, `lambda` é o que falta de jogo e
+ * `h0`/`a0` é o placar atual: as probabilidades valem para o placar final.
+ */
+export function footballMarkets(lambdaHome: number, lambdaAway: number, h0 = 0, a0 = 0) {
   const ph = poissonPmf(lambdaHome, MAX_GOALS);
   const pa = poissonPmf(lambdaAway, MAX_GOALS);
   let mass = 0;
@@ -57,12 +61,14 @@ export function footballMarkets(lambdaHome: number, lambdaAway: number) {
   let draw = 0;
   let away = 0;
   let bttsYes = 0;
-  const totals = new Array<number>(2 * MAX_GOALS + 1).fill(0);
+  const totals = new Array<number>(2 * MAX_GOALS + 1 + h0 + a0).fill(0);
   const correctScore: Record<string, number> = {};
 
-  for (let h = 0; h <= MAX_GOALS; h++) {
-    for (let a = 0; a <= MAX_GOALS; a++) {
-      const p = (ph[h]! * pa[a]!) / mass;
+  for (let x = 0; x <= MAX_GOALS; x++) {
+    for (let y = 0; y <= MAX_GOALS; y++) {
+      const p = (ph[x]! * pa[y]!) / mass;
+      const h = h0 + x;
+      const a = a0 + y;
       if (h > a) home += p;
       else if (h === a) draw += p;
       else away += p;
@@ -92,7 +98,35 @@ export function footballMarkets(lambdaHome: number, lambdaAway: number) {
     bttsYes,
     bttsNo: 1 - bttsYes,
     correctScore,
+    totals,
   };
+}
+
+/** P(total de gols > linha), a partir da distribuição de totais. */
+export function overProbability(totals: readonly number[], lineX100: number): number {
+  return totals.reduce((s, p, n) => (n * 100 > lineX100 ? s + p : s), 0);
+}
+
+/** P(vencer uma melhor-de-`toWin` sets) com sets independentes de chance `s`, partindo de (`won`, `lost`). */
+export function setsWinProbability(s: number, toWin: number, won = 0, lost = 0): number {
+  if (won >= toWin) return 1;
+  if (lost >= toWin) return 0;
+  return (
+    s * setsWinProbability(s, toWin, won + 1, lost) +
+    (1 - s) * setsWinProbability(s, toWin, won, lost + 1)
+  );
+}
+
+/** Chance por set que dá a chance de partida `p` numa melhor-de-`toWin` (bisseção). */
+export function setProbabilityFor(p: number, toWin: number): number {
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (setsWinProbability(mid, toWin) < p) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
 }
 
 // ───────────── Corridas ─────────────
