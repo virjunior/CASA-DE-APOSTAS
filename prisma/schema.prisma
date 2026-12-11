@@ -1,0 +1,17 @@
+// Esquema completo entra na fase 2. Na fase 0, só o necessário para provar o encanamento.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Configurações da casa (ex.: margem padrão). Valores numéricos sempre inteiros.
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}

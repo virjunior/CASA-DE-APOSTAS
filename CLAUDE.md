@@ -5,6 +5,7 @@ Contexto do projeto para retomar entre sessões. Regras gerais de comportamento 
 **Plano e status das fases:** [docs/PLANO.md](docs/PLANO.md) · **Decisões:** [docs/DECISOES.md](docs/DECISOES.md)
 
 ## Como trabalhar aqui
+
 - **Uma fase por sessão.** Ler o PLANO.md, achar a próxima fase ⬜, confirmar com o usuário, executar só ela.
 - Ao terminar: rodar lint/typecheck/testes, conferir as telas no navegador, commit, marcar a fase ✅ no PLANO.md (data + hash).
 - Nunca avançar de fase sem aprovação. Nunca deixar tela quebrada ou mockada sem avisar. `git push` só com OK.
@@ -12,6 +13,7 @@ Contexto do projeto para retomar entre sessões. Regras gerais de comportamento 
 - Antes de usar API de biblioteca (Next, Prisma, Better Auth, Tailwind, R3F, GSAP...), conferir a doc atual no Context7.
 
 ## Regras do domínio
+
 - **Só créditos fictícios.** Nada de pagamento real, nada que imite marca ou layout de casa real.
 - Créditos em **centavos (Int)**; odds em **milésimos (Int)**; retorno = `floor(stake × odd / 1000)`. Nunca float em valor.
 - Toda mudança de saldo: transação Prisma + `LedgerEntry`.
@@ -21,16 +23,27 @@ Contexto do projeto para retomar entre sessões. Regras gerais de comportamento 
 - Providers externos sempre com fallback para o seed; chaves só em `.env` (nunca no git).
 
 ## Stack
-Next.js App Router + TS estrito · Tailwind + shadcn/ui customizado · PostgreSQL + Prisma (Docker no dev, Neon no deploy) ·
+
+Next.js 16 App Router + TS estrito · Tailwind 4 + shadcn/ui (Radix) customizado · PostgreSQL + Prisma 7 (`prisma dev` no dev, Neon no deploy — D09) ·
 Better Auth · Zod · TanStack Query · SSE · Vitest + Playwright · Vercel · Motion · GSAP/Lenis/R3F só na landing.
 
 ## Design (direção PULSO)
+
 Fundo `#0B0B0C`, texto `#F2F1EC`, acento `#C6FF3D`, queda `#FF4D3D`, alta `#3DFF9A`. Clash Display + Satoshi + Geist Mono tabular.
 AA obrigatório (4,5:1 texto, 3:1 borda/ícone), foco visível, `prefers-reduced-motion` respeitado, mudança de odd com seta além da cor.
 
 ## Comandos
-_Definidos na fase 0. Previstos:_ `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm e2e`,
-`docker compose up -d`, `pnpm db:migrate`, `pnpm db:seed`.
+
+`pnpm db:up` (Postgres local, servidor `pulso`, porta 51214) · `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` ·
+`pnpm e2e` · `pnpm format` · `pnpm db:migrate` · `pnpm db:seed` · `pnpm db:studio` · `pnpm db:down`.
+Primeira vez: `cp .env.example .env` → `pnpm install` → `pnpm db:up` → `pnpm db:migrate` → `pnpm db:seed`.
 
 ## Armadilhas conhecidas
-_(preencher conforme aparecerem)_
+
+- **Pasta com espaço:** `npx prisma` quebra em "CASA DE APOSTAS". Usar sempre `pnpm exec` ou os scripts.
+- **Prisma 7 não gera o client no `migrate dev`:** rodar `prisma generate` (já roda no `postinstall`). Client em `src/generated/prisma` (fora do git); importar de `@/generated/prisma/client`.
+- **pnpm 12 bloqueia scripts de build:** liberar em `pnpm-workspace.yaml` → `allowBuilds`.
+- **`LayoutProps`/`PageProps` vêm do `next typegen`:** por isso o `typecheck` roda o typegen antes do tsc.
+- **Next 16.5 com `cacheComponents` ligado** (veio no scaffold); o AGENTS.md manda ler `node_modules/next/dist/docs/` antes de usar API do Next.
+- **E2E a frio:** a 1ª execução depois de instalar o Chromium estourou 30 s ao abrir o navegador; nas seguintes, ~10 s.
+- **Aviso de peer do ESLint 10** vem de plugins do `eslint-config-next`; o lint roda limpo.

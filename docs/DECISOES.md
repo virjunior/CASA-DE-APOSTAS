@@ -42,3 +42,11 @@ link de portfólio que fica parado. Confirmar limites na página de preços ante
 Preloader, 3D, cursor magnético, Lenis e GSAP só na landing e nas páginas institucionais, carregados sob demanda.
 A área de apostas usa só Motion e microinterações; nada que atrase uma aposta. Lottie para vitória/carregamento;
 corrida de cavalos em SVG + Motion (mais controle sobre posição real de cada cavalo do que um arquivo Rive).
+
+## D09 — Postgres local com `prisma dev`, sem Docker (11/12/2026)
+**Escolhida pelo usuário.** A máquina não tem Docker; instalar o Docker Desktop (WSL2, alguns GB, reinício) só para o banco
+local não compensa. O Prisma 7 traz `prisma dev`: um Postgres local (PGlite) que sobe com um comando, sem instalar nada.
+`pnpm db:up` sobe o servidor `pulso` na porta 51214. Deploy continua no Neon (D07).
+**Descartados:** Docker Desktop (peso), Neon também no dev (depende de internet e de conta já na fase 0).
+**Junto:** Prisma fixado em **7.10.1** (a tag `latest` do npm aponta para o 8.0.0-rc); pnpm 12 instalado via npm
+(o Node 26 não traz mais o corepack); shadcn com base **Radix** (estilo `radix-nova`).

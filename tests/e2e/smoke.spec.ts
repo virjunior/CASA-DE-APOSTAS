@@ -1,0 +1,12 @@
+import { expect, test } from "@playwright/test";
+
+test("home carrega com a marca e o aviso de demo", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "PULSO" })).toBeVisible();
+  await expect(page.getByText(/créditos fictícios/)).toBeVisible();
+  await expect(page).toHaveTitle(/PULSO/);
+  expect(errors).toEqual([]);
+});
