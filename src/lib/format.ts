@@ -102,3 +102,13 @@ export function formatDayHeading(d: Date, now: Date): string {
 export function formatKickoff(d: Date, now: Date): string {
   return `${formatDayLabel(d, now)} ${formatTime(d)}`;
 }
+
+/** Valor digitado → centavos: "10", "10,5", "1.234,56". Null se não for um valor válido. */
+export function parseCredits(text: string): number | null {
+  const t = text.trim().replace(/\s/g, "");
+  if (!t) return null;
+  if (!/^\d{1,3}(\.\d{3})*(,\d{0,2})?$|^\d+(,\d{0,2})?$/.test(t)) return null;
+  const [intPart, frac = ""] = t.replace(/\./g, "").split(",");
+  const cents = Number(intPart) * 100 + Number(frac.padEnd(2, "0") || "0");
+  return Number.isSafeInteger(cents) ? cents : null;
+}

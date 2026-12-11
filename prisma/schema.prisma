@@ -426,6 +426,8 @@ model Bet {
   status               BetStatus @default(OPEN)
   placedAt             DateTime  @default(now())
   settledAt            DateTime?
+  /// Gerado no navegador a cada envio: um clique duplo não cria duas apostas.
+  clientRequestId      String?   @unique
 
   legs     BetLeg[]
   cashOuts CashOut[]

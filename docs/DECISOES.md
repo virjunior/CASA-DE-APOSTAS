@@ -100,3 +100,17 @@ escada (passo 0,01 até 10, depois 0,05, 0,5, 1, 5), nunca a favor do apostador.
 - **Pool do Prisma = 1 no `prisma dev`:** o PGlite fechava conexões ("Server has closed the connection") com os E2E em
   paralelo. No Neon vale 10. `DATABASE_POOL_MAX` sobrescreve.
 - **`usePathname` dentro de `<Suspense>`:** com `cacheComponents`, rota dinâmica exige; o fallback é a mesma barra sem destaque.
+
+## D15 — Bilhete e aposta (11/12/2026)
+- **Tipos:** simples (um valor por seleção, cada uma vira uma aposta), múltipla (≥ 2 seleções de eventos diferentes)
+  e sistema k/n (3 ≤ n ≤ 8, 2 ≤ k < n). No sistema o valor digitado é **por linha**; o total é valor × C(n, k).
+- **Limites:** aposta de 1,00 a 10.000,00; retorno máximo 1.000.000,00; até 20 seleções. Conta do retorno em BigInt.
+- **O servidor manda:** a odd que vale é a do banco na hora da transação. Se mudou, a política do usuário decide
+  (perguntar / aceitar se subir / aceitar qualquer); mercado fechado ou evento encerrado recusa.
+- **Idempotência:** cada envio leva um `requestId` (UUID) e vira `Bet.clientRequestId` (único). Clique duplo ou
+  reenvio devolve a aposta já feita, sem descontar duas vezes.
+- **Odds do bilhete** por consulta a `/api/odds` a cada 10 s (e ao voltar à aba), sem TanStack Query: é uma só
+  consulta, e a fase 7 troca por SSE.
+- **Gancho `BetGuard`** em `placeBets` para os limites de jogo responsável (fase 12).
+- **Contas de teste** (`@teste.invalid`) são apagadas no fim dos E2E (`scripts/clean-test-users.mts`): com aposta no
+  banco o seed se recusa a rodar.

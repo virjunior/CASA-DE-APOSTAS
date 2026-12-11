@@ -1,0 +1,195 @@
+/**
+ * Gravar apostas. Tudo numa transação: confere seleções e odds atuais, calcula o retorno com a odd do banco,
+ * cria a aposta e debita a carteira (ledger). Se qualquer parte falha, nada é gravado.
+ */
+import "server-only";
+import { Prisma, type PrismaClient } from "@/generated/prisma/client";
+import {
+  oddsChangeAccepted,
+  quoteMultiple,
+  quoteSingle,
+  quoteSystem,
+  SlipError,
+  type Leg,
+  type OddsPolicy,
+  type Quote,
+} from "@/server/domain/betting/slip";
+import { eventStatusAt } from "@/server/domain/events/status";
+import { InsufficientFundsError, postEntry, type Tx } from "@/server/wallet/wallet";
+
+export type PlaceInput = {
+  requestId: string;
+  policy: OddsPolicy;
+  selections: { selectionId: string; oddMilli: number }[];
+} & (
+  | { mode: "single"; stakes: Record<string, number> }
+  | { mode: "multiple"; stakeCents: number }
+  | { mode: "system"; k: number; stakePerLineCents: number }
+);
+
+export type PlaceResult =
+  | { ok: true; betIds: string[]; stakeCents: number; potentialReturnCents: number }
+  | { ok: false; code: "ODDS_CHANGED"; changes: Record<string, number> }
+  | { ok: false; code: "CLOSED"; selectionIds: string[] }
+  | { ok: false; code: "INSUFFICIENT_FUNDS" | "BLOCKED" }
+  | { ok: false; code: SlipError["code"]; message: string };
+
+/** Erro que aborta a transação levando uma resposta pronta. */
+class Abort extends Error {
+  constructor(public readonly result: PlaceResult) {
+    super(result.ok ? "ok" : result.code);
+  }
+}
+
+/** Gancho de jogo responsável (fase 12): lança Abort se o usuário não pode apostar este valor agora. */
+export type BetGuard = (tx: Tx, userId: string, stakeCents: number, now: Date) => Promise<void>;
+
+export async function placeBets(
+  db: PrismaClient,
+  userId: string,
+  input: PlaceInput,
+  now = new Date(),
+  guard?: BetGuard,
+): Promise<PlaceResult> {
+  // Idempotência: o mesmo envio repetido devolve o que já foi gravado.
+  const existing = await db.bet.findMany({
+    where: { userId, clientRequestId: { startsWith: input.requestId } },
+    select: { id: true, stakeCents: true, potentialReturnCents: true },
+  });
+  if (existing.length) return summary(existing);
+
+  try {
+    return await db.$transaction(
+      async (tx) => {
+        const ids = input.selections.map((s) => s.selectionId);
+        if (new Set(ids).size !== ids.length)
+          throw new Abort({ ok: false, code: "STAKE_INVALID", message: "seleção repetida" });
+        const rows = await tx.selection.findMany({
+          where: { id: { in: ids } },
+          include: {
+            market: {
+              include: { event: { include: { competition: { include: { sport: true } } } } },
+            },
+          },
+        });
+        const byId = new Map(rows.map((r) => [r.id, r]));
+
+        // Fechadas: sumiu, mercado não está aberto, ou evento já acabou.
+        const closed = ids.filter((id) => {
+          const r = byId.get(id);
+          if (!r || r.market.status !== "OPEN" || r.result !== "PENDING") return true;
+          const ev = r.market.event;
+          const st = eventStatusAt(
+            { startsAt: ev.startsAt, status: ev.status, sportSlug: ev.competition.sport.slug },
+            now,
+          );
+          return st === "FINISHED" || st === "CANCELLED";
+        });
+        if (closed.length) throw new Abort({ ok: false, code: "CLOSED", selectionIds: closed });
+
+        // Odds: compara com a que o apostador viu.
+        const changes: Record<string, number> = {};
+        for (const s of input.selections) {
+          const cur = byId.get(s.selectionId)!.oddMilli;
+          if (!oddsChangeAccepted(s.oddMilli, cur, input.policy)) changes[s.selectionId] = cur;
+        }
+        if (Object.keys(changes).length)
+          throw new Abort({ ok: false, code: "ODDS_CHANGED", changes });
+
+        const legs: Leg[] = input.selections.map((s) => {
+          const r = byId.get(s.selectionId)!;
+          return { selectionId: r.id, eventId: r.market.eventId, oddMilli: r.oddMilli };
+        });
+
+        // Monta as apostas com a odd atual do banco.
+        type Draft = {
+          kind: "SINGLE" | "MULTIPLE" | "SYSTEM";
+          systemSpec?: string;
+          quote: Quote;
+          legs: Leg[];
+        };
+        const drafts: Draft[] = [];
+        if (input.mode === "single") {
+          for (const l of legs) {
+            const stake = input.stakes[l.selectionId];
+            if (stake === undefined) continue;
+            drafts.push({ kind: "SINGLE", quote: quoteSingle(l, stake), legs: [l] });
+          }
+          if (!drafts.length) throw new SlipError("EMPTY", "nenhum valor informado");
+        } else if (input.mode === "multiple") {
+          drafts.push({ kind: "MULTIPLE", quote: quoteMultiple(legs, input.stakeCents), legs });
+        } else {
+          drafts.push({
+            kind: "SYSTEM",
+            systemSpec: `${input.k}/${legs.length}`,
+            quote: quoteSystem(legs, input.k, input.stakePerLineCents),
+            legs,
+          });
+        }
+
+        const total = drafts.reduce((a, d) => a + d.quote.stakeCents, 0);
+        await guard?.(tx, userId, total, now);
+
+        const wallet = await tx.wallet.findUnique({ where: { userId }, select: { id: true } });
+        if (!wallet) throw new Abort({ ok: false, code: "INSUFFICIENT_FUNDS" });
+
+        const created: { id: string; stakeCents: number; potentialReturnCents: number }[] = [];
+        for (const [i, d] of drafts.entries()) {
+          const bet = await tx.bet.create({
+            data: {
+              userId,
+              kind: d.kind,
+              systemSpec: d.systemSpec ?? null,
+              stakeCents: d.quote.stakeCents,
+              potentialReturnCents: d.quote.potentialReturnCents,
+              clientRequestId: drafts.length > 1 ? `${input.requestId}:${i}` : input.requestId,
+              legs: {
+                create: d.legs.map((l) => ({
+                  selectionId: l.selectionId,
+                  oddMilliAtPlacement: l.oddMilli,
+                })),
+              },
+            },
+            select: { id: true, stakeCents: true, potentialReturnCents: true },
+          });
+          await postEntry(tx, {
+            walletId: wallet.id,
+            type: "STAKE",
+            amountCents: -bet.stakeCents,
+            refType: "Bet",
+            refId: bet.id,
+          });
+          created.push(bet);
+        }
+        return summary(created);
+      },
+      { maxWait: 15_000, timeout: 15_000 },
+    );
+  } catch (e) {
+    if (e instanceof Abort) return e.result;
+    if (e instanceof SlipError) return { ok: false, code: e.code, message: e.message };
+    if (e instanceof InsufficientFundsError) return { ok: false, code: "INSUFFICIENT_FUNDS" };
+    // Corrida com o mesmo requestId: a outra chamada já gravou.
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      const again = await db.bet.findMany({
+        where: { userId, clientRequestId: { startsWith: input.requestId } },
+        select: { id: true, stakeCents: true, potentialReturnCents: true },
+      });
+      if (again.length) return summary(again);
+    }
+    throw e;
+  }
+}
+
+function summary(
+  bets: { id: string; stakeCents: number; potentialReturnCents: number }[],
+): PlaceResult {
+  return {
+    ok: true,
+    betIds: bets.map((b) => b.id),
+    stakeCents: bets.reduce((a, b) => a + b.stakeCents, 0),
+    potentialReturnCents: bets.reduce((a, b) => a + b.potentialReturnCents, 0),
+  };
+}
+
+export { Abort as BetAbort };
