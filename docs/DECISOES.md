@@ -50,3 +50,22 @@ local não compensa. O Prisma 7 traz `prisma dev`: um Postgres local (PGlite) qu
 **Descartados:** Docker Desktop (peso), Neon também no dev (depende de internet e de conta já na fase 0).
 **Junto:** Prisma fixado em **7.10.1** (a tag `latest` do npm aponta para o 8.0.0-rc); pnpm 12 instalado via npm
 (o Node 26 não traz mais o corepack); shadcn com base **Radix** (estilo `radix-nova`).
+
+## D10 — Fontes do Fontshare fora do git, baixadas no postinstall (11/12/2026)
+A licença ITF FFL 2.0 (Clash Display, Satoshi) permite uso comercial e hospedar no próprio site, mas **proíbe distribuir os
+arquivos por repositório público**. O repositório é privado hoje e deve virar público no portfólio. Por isso os `.woff2`
+ficam no `.gitignore` e `scripts/fetch-fonts.mjs` baixa do Fontshare no `postinstall` (máquina local e build da Vercel).
+Se o Fontshare cair, o install falha alto em vez de sair sem fonte.
+
+## D11 — Tokens com teste: paleta em TS, contraste conferido em CI (11/12/2026)
+`src/styles/palette.ts` é a fonte única das cores; o `globals.css` repete os valores e `palette.test.ts` confere que batem
+e que todo par (texto 4,5:1, borda de controle e foco 3:1) passa nos dois temas. Os E2E rodam o axe-core (WCAG 2.1 AA)
+na página `/design-system` nos dois temas, desktop e celular.
+- **Tema claro:** o verde-ácido dá 1,04:1 no fundo claro. O botão principal e a odd escolhida invertem (preto com texto
+  verde, 16,6:1); o acento como texto e anel de foco vira `#3E5C00` (6,8:1).
+- **Odd:** nome acessível = texto visível + complemento só para leitor de tela (exigência 2.5.3, achada pelo axe);
+  em botão estreito o nome vai para cima da odd (container query).
+- **Escala tipográfica** clássica (12–144 px) sobrescrevendo os nomes do Tailwind (`text-xs`…`text-8xl`), para o `cn`
+  (tailwind-merge) não confundir tamanho com cor.
+- **Nome PULSO:** nenhuma casa com esse nome nas buscas nem nas listas de autorizadas da SPA/MF (11/12/2026).
+- `next-themes` para o tema (padrão escuro, sem seguir o sistema: a marca é noturna).

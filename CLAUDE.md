@@ -46,4 +46,9 @@ Primeira vez: `cp .env.example .env` → `pnpm install` → `pnpm db:up` → `pn
 - **`LayoutProps`/`PageProps` vêm do `next typegen`:** por isso o `typecheck` roda o typegen antes do tsc.
 - **Next 16.5 com `cacheComponents` ligado** (veio no scaffold); o AGENTS.md manda ler `node_modules/next/dist/docs/` antes de usar API do Next.
 - **E2E a frio:** a 1ª execução depois de instalar o Chromium estourou 30 s ao abrir o navegador; nas seguintes, ~10 s.
+- **Um servidor de dev por pasta:** o Next 16 recusa um 2º `next dev`. O Playwright usa a porta 3000 e reaproveita o `pnpm dev` aberto.
+- **Fontes fora do git (D10):** `pnpm fonts` baixa do Fontshare (já roda no `postinstall`). Sem internet no install, o build quebra.
+- **Cor nova:** entra em `src/styles/palette.ts` **e** no `globals.css`; o teste falha se divergirem ou se faltar contraste.
+- **Verde-ácido no tema claro some (1,04:1):** para preenchimento que precisa aparecer, usar `primary`; para texto/ícone/barra, `acid-ink`.
+- **Prints do Playwright MCP** só podem ser salvos dentro do projeto: vão para `.playwright-mcp/` (no .gitignore).
 - **Aviso de peer do ESLint 10** vem de plugins do `eslint-config-next`; o lint roda limpo.

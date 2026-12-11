@@ -4,127 +4,242 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-}
+/*
+ * PULSO — tokens. As cores --pulso-* espelham src/styles/palette.ts (o teste palette.test.ts confere).
+ * As variáveis do shadcn (--background, --primary...) só apontam para elas.
+ */
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --pulso-bg: #f2f1ec;
+  --pulso-surface: #fafaf7;
+  --pulso-surface-2: #e6e5df;
+  --pulso-line: #d9d8d1;
+  --pulso-line-strong: #7a7973;
+  --pulso-fg: #0b0b0c;
+  --pulso-fg-muted: #5c5b56;
+  --pulso-accent: #c6ff3d;
+  --pulso-on-accent: #0b0b0c;
+  --pulso-accent-ink: #3e5c00;
+  --pulso-primary: #0b0b0c;
+  --pulso-on-primary: #c6ff3d;
+  --pulso-up: #0a6b3a;
+  --pulso-down: #b42318;
+
+  --pulso-shadow-raise:
+    0 1px 0 0 rgb(255 255 255 / 0.7) inset, 0 10px 24px -14px rgb(11 11 12 / 0.35);
+  --pulso-shadow-overlay: 0 24px 48px -16px rgb(11 11 12 / 0.35);
+  --pulso-shadow-glow: 0 0 0 1px var(--pulso-accent-ink), 0 0 28px -6px rgb(62 92 0 / 0.45);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --pulso-bg: #0b0b0c;
+  --pulso-surface: #151517;
+  --pulso-surface-2: #1e1e21;
+  --pulso-line: #2a2a2e;
+  --pulso-line-strong: #74747a;
+  --pulso-fg: #f2f1ec;
+  --pulso-fg-muted: #9c9b95;
+  --pulso-accent: #c6ff3d;
+  --pulso-on-accent: #0b0b0c;
+  --pulso-accent-ink: #c6ff3d;
+  --pulso-primary: #c6ff3d;
+  --pulso-on-primary: #0b0b0c;
+  --pulso-up: #3dff9a;
+  --pulso-down: #ff4d3d;
+
+  --pulso-shadow-raise: 0 1px 0 0 rgb(255 255 255 / 0.06) inset, 0 12px 28px -14px rgb(0 0 0 / 0.8);
+  --pulso-shadow-overlay: 0 24px 64px -12px rgb(0 0 0 / 0.85);
+  --pulso-shadow-glow: 0 0 0 1px rgb(198 255 61 / 0.55), 0 0 36px -6px rgb(198 255 61 / 0.35);
+}
+
+/* Mapeamento para os nomes do shadcn */
+:root,
+.dark {
+  --background: var(--pulso-bg);
+  --foreground: var(--pulso-fg);
+  --card: var(--pulso-surface);
+  --card-foreground: var(--pulso-fg);
+  --popover: var(--pulso-surface-2);
+  --popover-foreground: var(--pulso-fg);
+  --primary: var(--pulso-primary);
+  --primary-foreground: var(--pulso-on-primary);
+  --secondary: var(--pulso-surface-2);
+  --secondary-foreground: var(--pulso-fg);
+  --muted: var(--pulso-surface-2);
+  --muted-foreground: var(--pulso-fg-muted);
+  --accent: var(--pulso-surface-2);
+  --accent-foreground: var(--pulso-fg);
+  --destructive: var(--pulso-down);
+  --border: var(--pulso-line);
+  --input: var(--pulso-line-strong);
+  --ring: var(--pulso-accent-ink);
+  --chart-1: var(--pulso-accent-ink);
+  --chart-2: var(--pulso-up);
+  --chart-3: var(--pulso-down);
+  --chart-4: var(--pulso-fg-muted);
+  --chart-5: var(--pulso-line-strong);
+}
+
+@theme inline {
+  /* Cores próprias (bg-surface, text-up, border-line-strong...) */
+  --color-surface: var(--pulso-surface);
+  --color-surface-2: var(--pulso-surface-2);
+  --color-line: var(--pulso-line);
+  --color-line-strong: var(--pulso-line-strong);
+  --color-fg: var(--pulso-fg);
+  --color-fg-muted: var(--pulso-fg-muted);
+  --color-acid: var(--pulso-accent);
+  --color-on-acid: var(--pulso-on-accent);
+  --color-acid-ink: var(--pulso-accent-ink);
+  --color-up: var(--pulso-up);
+  --color-down: var(--pulso-down);
+
+  /* Cores do shadcn */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Tipos: Clash Display (display), Satoshi (texto), Geist Mono (odds e valores, tabular) */
+  --font-display: var(--font-clash), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-satoshi), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-heading: var(--font-clash), ui-sans-serif, system-ui, sans-serif;
+
+  /* Escala tipográfica clássica (Bringhurst): 12 14 16 18 21 24 36 48 60 72 96 144 */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 2.25rem;
+  --text-3xl--line-height: 2.5rem;
+  --text-4xl: 3rem;
+  --text-4xl--line-height: 1;
+  --text-5xl: 3.75rem;
+  --text-5xl--line-height: 0.95;
+  --text-6xl: 4.5rem;
+  --text-6xl--line-height: 0.92;
+  --text-7xl: 6rem;
+  --text-7xl--line-height: 0.9;
+  --text-8xl: 9rem;
+  --text-8xl--line-height: 0.86;
+
+  /* Raios por hierarquia: odd 4 · controle 8 · cartão 12 · folha 20 · pílula */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+  --radius-3xl: 36px;
+  --radius-4xl: 44px;
+
+  /* Sombras: no escuro quase não aparecem; o destaque é o brilho do acento */
+  --shadow-raise: var(--pulso-shadow-raise);
+  --shadow-overlay: var(--pulso-shadow-overlay);
+  --shadow-glow: var(--pulso-shadow-glow);
+
+  /* Movimento */
+  --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  --animate-pulse-draw: pulse-draw 1400ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both;
+  --animate-odd-flash: odd-flash 900ms cubic-bezier(0.2, 0, 0, 1);
+
+  @keyframes pulse-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes odd-flash {
+    from {
+      background-color: color-mix(in oklab, currentColor 22%, transparent);
+    }
+    to {
+      background-color: transparent;
+    }
+  }
+}
+
+:root {
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  --duration-flash: 900ms;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+  }
+  html {
+    @apply bg-background font-sans text-foreground;
+    font-feature-settings: "ss01";
   }
   body {
     @apply bg-background text-foreground;
   }
-  html {
-    @apply font-sans;
+  :focus-visible {
+    outline: 2px solid var(--pulso-accent-ink);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--pulso-accent);
+    color: var(--pulso-on-accent);
+  }
+}
+
+@utility tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* Grade de linhas de campo (fundo sutil, decorativo) */
+@utility bg-field-grid {
+  background-image:
+    linear-gradient(to right, var(--pulso-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--pulso-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

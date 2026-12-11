@@ -50,3 +50,9 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# fontes Fontshare: licença proíbe redistribuir em repositório público (D10)
+/src/fonts/*.woff2
+
+# playwright MCP (prints de conferência)
+/.playwright-mcp/
