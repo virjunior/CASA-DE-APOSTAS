@@ -89,3 +89,14 @@ Elo para força; Poisson independente para gols (mando +60 Elo, médias 1,35 e 1
 (dp 14); Harville para placê; tênis em melhor de 3 a partir da chance por set. Odds arredondam **para baixo** numa
 escada (passo 0,01 até 10, depois 0,05, 0,5, 1, 5), nunca a favor do apostador. Remoção de margem proporcional e
 *power* para ler odds de provider. RNG mulberry32: reprodutível em qualquer máquina (D04).
+
+## D14 — Área de apostas em /esportes; status do evento pelo relógio (11/12/2026)
+- **Rotas:** `/esportes`, `/esportes/[esporte]`, `/esportes/[esporte]/[competicao]`, `/evento/[id]`, `/ao-vivo`, `/favoritos`,
+  num grupo `(site)/(app)` com menu lateral (computador) e barra de abas (celular). A `/` fica livre para a landing (fase 15).
+- **Status:** "ao vivo" e "encerrado" saem de `startsAt` + duração do esporte (`domain/events/status.ts`), não da coluna
+  gravada no seed. O catálogo não envelhece entre um seed e outro.
+- **Bilhete no localStorage** com `useSyncExternalStore` e evento `storage`: abas abertas juntas ficam em sincronia
+  e uma não apaga o que a outra gravou (lição do Treino em Dia). Uma seleção por mercado.
+- **Pool do Prisma = 1 no `prisma dev`:** o PGlite fechava conexões ("Server has closed the connection") com os E2E em
+  paralelo. No Neon vale 10. `DATABASE_POOL_MAX` sobrescreve.
+- **`usePathname` dentro de `<Suspense>`:** com `cacheComponents`, rota dinâmica exige; o fallback é a mesma barra sem destaque.

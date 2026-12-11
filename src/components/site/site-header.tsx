@@ -9,14 +9,18 @@ import { formatCredits } from "@/lib/format";
 import { prisma } from "@/server/db/prisma";
 import { getSession } from "@/server/auth/session";
 import { getBalanceCents } from "@/server/wallet/wallet";
+import { MainNav } from "./main-nav";
 
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-background/90 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-5">
-        <Link href="/" aria-label="PULSO, início" className="rounded-sm">
-          <Logo />
-        </Link>
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-5">
+        <div className="flex items-center gap-6">
+          <Link href="/" aria-label="PULSO, início" className="rounded-sm">
+            <Logo />
+          </Link>
+          <MainNav />
+        </div>
         <div className="flex items-center gap-2">
           <Suspense fallback={<Skeleton className="h-9 w-36" />}>
             <AccountArea />

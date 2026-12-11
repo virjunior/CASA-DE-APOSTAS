@@ -1,0 +1,96 @@
+import { expect, test } from "@playwright/test";
+import { expectNoAxeViolations, signUp } from "./helpers";
+
+test.describe("catálogo", () => {
+  test("esportes → liga → jogo, com mercados do seed", async ({ page }) => {
+    await page.goto("/esportes");
+    await expect(page.getByRole("heading", { level: 1, name: "Esportes" })).toBeVisible();
+    await expect(page.getByTestId("event-row").first()).toBeVisible();
+
+    await page.goto("/esportes/futebol");
+    await expect(page.getByRole("heading", { level: 1, name: "Futebol" })).toBeVisible();
+    await page
+      .getByRole("link", { name: /Liga Nacional A/ })
+      .first()
+      .click();
+    await expect(page.getByRole("heading", { level: 1, name: "Liga Nacional A" })).toBeVisible();
+
+    await page.getByTestId("event-row").first().getByRole("link").first().click();
+    await expect(page).toHaveURL(/\/evento\//);
+    await expect(page.getByRole("region", { name: "Resultado final" })).toBeVisible();
+    await expect(page.getByTestId("market").first().getByRole("button").first()).toBeEnabled();
+  });
+
+  test("odd escolhida fica marcada entre páginas e entre abas", async ({ page, context }) => {
+    await page.goto("/esportes/futebol");
+    const row = page.getByTestId("event-row").first();
+    const odd = row.getByRole("button", { name: /^X / });
+    await odd.click();
+    await expect(odd).toHaveAttribute("aria-pressed", "true");
+
+    // Outra aba enxerga a mesma escolha; desmarcar lá desmarca aqui.
+    const other = await context.newPage();
+    await other.goto("/esportes/futebol");
+    const otherOdd = other.getByTestId("event-row").first().getByRole("button", { name: /^X / });
+    await expect(otherOdd).toHaveAttribute("aria-pressed", "true");
+    await otherOdd.click();
+    await expect(odd).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("ao vivo lista só jogos em andamento", async ({ page }) => {
+    await page.goto("/ao-vivo");
+    await expect(page.getByRole("heading", { level: 1, name: "Ao vivo" })).toBeVisible();
+    const rows = page.getByTestId("event-row");
+    if (await rows.count()) await expect(rows.first()).toContainText(/Ao vivo/i);
+  });
+
+  test("evento inexistente mostra página de não encontrado", async ({ page }) => {
+    await page.goto("/evento/nao-existe");
+    await expect(page.getByText(/não encontrad/i).first()).toBeVisible();
+  });
+
+  test("favoritar pede login e depois aparece em Favoritos", async ({ page }) => {
+    await page.goto("/favoritos");
+    await expect(page.getByText("Entre para guardar favoritos")).toBeVisible();
+
+    await signUp(page, "fav");
+    await page.goto("/esportes/futebol");
+    const row = page.getByTestId("event-row").first();
+    const name = await row.getByRole("link").first().innerText();
+    const star = row.getByRole("button", { name: /^Favoritar/ });
+    await star.click();
+    // A estrela acende na hora (otimista); espera a ação no servidor terminar antes de sair da página.
+    await expect(star).toBeEnabled();
+    await expect(star).toHaveAttribute("aria-pressed", "true");
+
+    await page.goto("/favoritos");
+    await expect(page.getByTestId("event-row")).toHaveCount(1);
+    await expect(page.getByTestId("event-row")).toContainText(name.split("\n")[1] ?? "");
+  });
+
+  for (const path of ["/esportes", "/esportes/futebol", "/ao-vivo", "/esportes/turfe"]) {
+    test(`${path} sem violações de acessibilidade (axe, WCAG AA)`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expectNoAxeViolations(page);
+    });
+  }
+
+  test("página de evento sem violações de acessibilidade", async ({ page }) => {
+    await page.goto("/esportes/futebol");
+    await page.getByTestId("event-row").first().getByRole("link").first().click();
+    await expect(page.getByTestId("market").first()).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
+
+  test("sem rolagem horizontal", async ({ page }) => {
+    for (const path of ["/esportes", "/esportes/futebol"]) {
+      await page.goto(path);
+      await expect(page.getByTestId("event-row").first()).toBeVisible();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+    }
+  });
+});

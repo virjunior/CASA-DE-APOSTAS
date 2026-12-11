@@ -38,3 +38,67 @@ export function formatLine(lineX100: number): string {
         : `${whole},${String(frac).padStart(2, "0")}`;
   return lineX100 < 0 ? `−${text}` : text;
 }
+
+// ── Datas: sempre no fuso de Brasília, para servidor e navegador mostrarem a mesma hora. ──
+
+export const TIME_ZONE = "America/Sao_Paulo";
+
+const timeFmt = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: TIME_ZONE,
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const dayKeyFmt = new Intl.DateTimeFormat("en-CA", {
+  timeZone: TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+const weekdayFmt = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: TIME_ZONE,
+  weekday: "short",
+  day: "2-digit",
+  month: "2-digit",
+});
+const longDayFmt = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: TIME_ZONE,
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+
+/** "2026-12-11" no fuso de Brasília: chave para agrupar jogos por dia. */
+export function dayKey(d: Date): string {
+  return dayKeyFmt.format(d);
+}
+
+export function formatTime(d: Date): string {
+  return timeFmt.format(d);
+}
+
+function dayDiff(d: Date, now: Date): number {
+  const a = Date.parse(dayKey(d));
+  const b = Date.parse(dayKey(now));
+  return Math.round((a - b) / 86_400_000);
+}
+
+/** "Hoje", "Amanhã", "Ontem" ou "sáb., 14/12". */
+export function formatDayLabel(d: Date, now: Date): string {
+  const diff = dayDiff(d, now);
+  if (diff === 0) return "Hoje";
+  if (diff === 1) return "Amanhã";
+  if (diff === -1) return "Ontem";
+  return weekdayFmt.format(d);
+}
+
+/** Cabeçalho de grupo: "Hoje · quinta-feira, 11 de dezembro". */
+export function formatDayHeading(d: Date, now: Date): string {
+  const label = formatDayLabel(d, now);
+  const long = longDayFmt.format(d);
+  return label === "Hoje" || label === "Amanhã" || label === "Ontem" ? `${label} · ${long}` : long;
+}
+
+/** "Hoje 21:00", "Amanhã 19:30", "sáb., 14/12 20:00". */
+export function formatKickoff(d: Date, now: Date): string {
+  return `${formatDayLabel(d, now)} ${formatTime(d)}`;
+}

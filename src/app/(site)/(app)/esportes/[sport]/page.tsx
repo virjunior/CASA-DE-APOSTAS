@@ -1,0 +1,124 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { EmptyState } from "@/components/catalog/empty-state";
+import { EventList, EventListSkeleton, EventsByDay } from "@/components/catalog/event-list";
+import { FavoriteButton } from "@/components/catalog/favorite-button";
+import { PageHeading, SectionHeading } from "@/components/catalog/page-heading";
+import { SportChips } from "@/components/catalog/sport-chips";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getSport, listLive, listUpcoming } from "@/server/catalog/queries";
+import { getViewer } from "@/server/catalog/viewer";
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/esportes/[sport]">): Promise<Metadata> {
+  const { sport } = await params;
+  const s = await getSport(sport);
+  return { title: s ? `${s.name} | PULSO` : "Esporte não encontrado | PULSO" };
+}
+
+export default function Page({ params }: PageProps<"/esportes/[sport]">) {
+  return (
+    <main className="flex flex-col gap-8">
+      <Suspense fallback={<Skeleton className="h-10 w-48" />}>
+        {params.then(({ sport }) => (
+          <SportChips active={sport} />
+        ))}
+      </Suspense>
+      <Suspense fallback={<SportSkeleton />}>
+        {params.then(({ sport }) => (
+          <SportContent slug={sport} />
+        ))}
+      </Suspense>
+    </main>
+  );
+}
+
+async function SportContent({ slug }: { slug: string }) {
+  const [v, sport] = await Promise.all([getViewer(), getSport(slug)]);
+  if (!sport) notFound();
+  const [live, upcoming] = await Promise.all([
+    listLive(v.now, { sportSlug: slug }),
+    listUpcoming(v.now, { sportSlug: slug, take: 60 }),
+  ]);
+  const isRace = sport.kind === "RACING";
+
+  return (
+    <>
+      <PageHeading title={sport.name} crumbs={[{ href: "/esportes", label: "Esportes" }]} />
+
+      <section aria-labelledby="comps" className="flex flex-col gap-3">
+        <h2 id="comps" className="sr-only">
+          {isRace ? "Hipódromos" : "Competições"}
+        </h2>
+        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {sport.competitions.map((c) => (
+            <li
+              key={c.id}
+              className="flex items-center gap-1 rounded-md border border-line bg-surface pr-1"
+            >
+              <Link
+                href={`/esportes/${slug}/${c.slug}`}
+                className="flex min-w-0 flex-1 flex-col rounded-md px-4 py-3 hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <span className="truncate font-medium">{c.name}</span>
+                <span className="text-xs text-fg-muted">
+                  {c.country ? countryName(c.country) : "Internacional"}
+                </span>
+              </Link>
+              <FavoriteButton
+                entityType="COMPETITION"
+                entityId={c.id}
+                name={c.name}
+                initial={v.favorites.competitionIds.has(c.id)}
+                signedIn={v.favorites.signedIn}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {live.length ? (
+        <section aria-labelledby="live" className="flex flex-col gap-3">
+          <SectionHeading>
+            <span id="live">Ao vivo</span>
+          </SectionHeading>
+          <EventList events={live} now={v.now} favorites={v.favorites} showCompetition />
+        </section>
+      ) : null}
+
+      <section aria-labelledby="next" className="flex flex-col gap-3">
+        <SectionHeading>
+          <span id="next">{isRace ? "Próximos páreos" : "Próximos jogos"}</span>
+        </SectionHeading>
+        {upcoming.length ? (
+          <EventsByDay events={upcoming} now={v.now} favorites={v.favorites} showCompetition />
+        ) : (
+          <EmptyState title="Calendário vazio">
+            Nada marcado por enquanto. Volte mais tarde.
+          </EmptyState>
+        )}
+      </section>
+    </>
+  );
+}
+
+const regionNames = new Intl.DisplayNames(["pt-BR"], { type: "region" });
+function countryName(code: string) {
+  return regionNames.of(code) ?? code;
+}
+
+function SportSkeleton() {
+  return (
+    <div className="flex flex-col gap-6">
+      <Skeleton className="h-10 w-48" />
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Skeleton className="h-16" />
+        <Skeleton className="h-16" />
+      </div>
+      <EventListSkeleton />
+    </div>
+  );
+}

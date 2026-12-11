@@ -1,0 +1,37 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type BrowserContext, type Page } from "@playwright/test";
+
+const rand255 = () => Math.floor(Math.random() * 255);
+
+/** IP fictício por teste: o limite de tentativas do Better Auth é por x-forwarded-for. */
+export async function freshIp(context: BrowserContext) {
+  await context.setExtraHTTPHeaders({
+    "x-forwarded-for": `10.${rand255()}.${rand255()}.${rand255()}`,
+  });
+}
+
+export const uniqueEmail = (tag: string) =>
+  `e2e-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@teste.invalid`;
+
+/** Cria uma conta nova e espera o saldo de boas-vindas aparecer. */
+export async function signUp(page: Page, tag: string) {
+  await freshIp(page.context());
+  const email = uniqueEmail(tag);
+  await page.goto("/cadastro");
+  await page.getByRole("textbox", { name: "Nome" }).fill("Teste E2E");
+  await page.getByRole("textbox", { name: "E-mail" }).fill(email);
+  await page.getByRole("textbox", { name: "Senha", exact: true }).fill("senha-de-teste-123");
+  await page.getByRole("checkbox", { name: /18 anos/ }).check();
+  await page.getByRole("button", { name: /Criar conta e ganhar/ }).click();
+  await expect(page.getByTestId("balance")).toHaveText("1.000,00 créditos", { timeout: 30_000 });
+  return email;
+}
+
+export async function expectNoAxeViolations(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(
+    results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`),
+  ).toEqual([]);
+}

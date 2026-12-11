@@ -12,10 +12,10 @@ export default function Home() {
       </p>
       <div className="flex flex-wrap justify-center gap-3">
         <Button asChild>
-          <Link href="/cadastro">Criar conta</Link>
+          <Link href="/esportes">Ver os jogos</Link>
         </Button>
         <Button asChild variant="outline">
-          <Link href="/design-system">Ver o design system</Link>
+          <Link href="/cadastro">Criar conta</Link>
         </Button>
       </div>
     </main>

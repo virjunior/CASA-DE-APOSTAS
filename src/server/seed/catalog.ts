@@ -13,6 +13,7 @@ import {
   type Side,
 } from "@/server/domain/odds/markets";
 import { eloWinProbability, footballExpectedGoals } from "@/server/domain/odds/models";
+import { DURATION_MIN, type SportSlug } from "@/server/domain/events/status";
 import { createRng, type Rng } from "@/server/domain/random/rng";
 import {
   BASKETBALL,
@@ -143,17 +144,7 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** Quanto dura um evento, para decidir se está ao vivo ou encerrado. */
-const DURATION_MIN = {
-  futebol: 115,
-  basquete: 140,
-  tenis: 120,
-  mma: 25,
-  volei: 110,
-  esports: 90,
-  turfe: 3,
-} as const;
-type SportSlug = keyof typeof DURATION_MIN;
+// Quanto dura um evento, para decidir se está ao vivo ou encerrado: ver domain/events/status.ts.
 
 // ── Construtor ──
 

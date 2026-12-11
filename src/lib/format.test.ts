@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCredits, formatLine, formatOdd, oddTrend } from "./format";
+import { dayKey, formatCredits, formatKickoff, formatLine, formatOdd, oddTrend } from "./format";
 
 describe("formatOdd (milésimos → texto pt-BR)", () => {
   it("usa vírgula e 2 casas", () => {
@@ -42,5 +42,18 @@ describe("formatLine (linha ×100 → texto)", () => {
     expect(formatLine(-25)).toBe("−0,25");
     expect(formatLine(100)).toBe("1");
     expect(formatLine(0)).toBe("0");
+  });
+});
+
+describe("datas no fuso de Brasília", () => {
+  // 11/12/2026 21:00 em Brasília = 12/12 00:00 UTC
+  const now = new Date("2026-12-12T00:00:00Z");
+  it("dayKey usa o fuso de Brasília, não o UTC", () => {
+    expect(dayKey(now)).toBe("2026-12-11");
+  });
+  it("formatKickoff diz hoje, amanhã ou o dia da semana", () => {
+    expect(formatKickoff(new Date("2026-12-12T01:30:00Z"), now)).toBe("Hoje 22:30");
+    expect(formatKickoff(new Date("2026-12-12T22:00:00Z"), now)).toBe("Amanhã 19:00");
+    expect(formatKickoff(new Date("2026-12-14T23:00:00Z"), now)).toMatch(/^seg\.?,? 14\/12 20:00$/);
   });
 });
