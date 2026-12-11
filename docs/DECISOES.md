@@ -69,3 +69,23 @@ na página `/design-system` nos dois temas, desktop e celular.
   (tailwind-merge) não confundir tamanho com cor.
 - **Nome PULSO:** nenhuma casa com esse nome nas buscas nem nas listas de autorizadas da SPA/MF (11/12/2026).
 - `next-themes` para o tema (padrão escuro, sem seguir o sistema: a marca é noturna).
+
+## D12 — Seed fictício e determinístico; o schema guarda valores inteiros (11/12/2026)
+- **Nomes inventados** para times, ligas, atletas, cavalos e hipódromos (`src/server/seed/names.ts`). Nada de clube ou
+  atleta real no seed: os dados reais entram pelos providers (fase 10), com fallback para este catálogo.
+- `buildCatalog({ seed, now })` é puro: mesma semente e mesma hora cheia → mesmas linhas, com os mesmos ids. O
+  `prisma/seed.ts` só apaga o catálogo e grava (`createMany`, numa transação). Recusa rodar se houver apostas.
+- Status do evento sai do relógio (encerrado / ao vivo / futuro). Encerrado tem placar e não tem mercado; a
+  classificação das ligas é calculada dos jogos encerrados.
+- **Linha de mercado ×100** (`lineX100`, Int): 2,5 → 250; −0,25 → −25. No placê, guarda quantas colocações pagam
+  (300 = os 3 primeiros). Probabilidade justa fica em `Float` (não é dinheiro).
+- **Margens:** 6% nos esportes (`houseMarginBps`), 15% no turfe (`raceMarginBps`, perto do pari-mutuel real).
+  Mercados exclusivos dividem a margem proporcionalmente; dupla chance e placê aplicam a margem em cada seleção.
+- Tabelas do Better Auth (Session, Account, Verification) entram na fase 3, com o gerador deles; o `User` já tem os
+  campos que ele espera.
+
+## D13 — Motor de odds: modelos simples e testáveis (11/12/2026)
+Elo para força; Poisson independente para gols (mando +60 Elo, médias 1,35 e 1,20); normal para totais de basquete
+(dp 14); Harville para placê; tênis em melhor de 3 a partir da chance por set. Odds arredondam **para baixo** numa
+escada (passo 0,01 até 10, depois 0,05, 0,5, 1, 5), nunca a favor do apostador. Remoção de margem proporcional e
+*power* para ler odds de provider. RNG mulberry32: reprodutível em qualquer máquina (D04).

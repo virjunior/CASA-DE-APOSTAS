@@ -41,6 +41,7 @@ Primeira vez: `cp .env.example .env` → `pnpm install` → `pnpm db:up` → `pn
 ## Armadilhas conhecidas
 
 - **Pasta com espaço:** `npx prisma` quebra em "CASA DE APOSTAS". Usar sempre `pnpm exec` ou os scripts.
+- **Banco-sombra do `prisma dev`:** a 2ª migração falha com "relation already exists" sem `SHADOW_DATABASE_URL` (porta 51215, já no `.env.example`).
 - **Prisma 7 não gera o client no `migrate dev`:** rodar `prisma generate` (já roda no `postinstall`). Client em `src/generated/prisma` (fora do git); importar de `@/generated/prisma/client`.
 - **pnpm 12 bloqueia scripts de build:** liberar em `pnpm-workspace.yaml` → `allowBuilds`.
 - **`LayoutProps`/`PageProps` vêm do `next typegen`:** por isso o `typecheck` roda o typegen antes do tsc.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCredits, formatOdd, oddTrend } from "./format";
+import { formatCredits, formatLine, formatOdd, oddTrend } from "./format";
 
 describe("formatOdd (milésimos → texto pt-BR)", () => {
   it("usa vírgula e 2 casas", () => {
@@ -32,5 +32,15 @@ describe("oddTrend", () => {
     expect(oddTrend(2050, 2100)).toBe("down");
     expect(oddTrend(2100, 2100)).toBe("same");
     expect(oddTrend(2100, undefined)).toBe("same");
+  });
+});
+
+describe("formatLine (linha ×100 → texto)", () => {
+  it("meio ponto, quarto de linha, inteiros e negativos", () => {
+    expect(formatLine(250)).toBe("2,5");
+    expect(formatLine(16850)).toBe("168,5");
+    expect(formatLine(-25)).toBe("−0,25");
+    expect(formatLine(100)).toBe("1");
+    expect(formatLine(0)).toBe("0");
   });
 });

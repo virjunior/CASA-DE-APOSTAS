@@ -9,5 +9,7 @@ export default defineConfig({
   },
   datasource: {
     url: env("DATABASE_URL"),
+    // Só no dev: o prisma dev expõe um banco-sombra na porta seguinte. O deploy (migrate deploy) não usa.
+    shadowDatabaseUrl: process.env.SHADOW_DATABASE_URL,
   },
 });

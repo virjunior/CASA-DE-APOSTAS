@@ -1,4 +1,6 @@
-// Esquema completo entra na fase 2. Na fase 0, só o necessário para provar o encanamento.
+// PULSO — esquema completo (fase 2).
+// Regras: dinheiro em centavos (Int), odds em milésimos (Int), linhas de mercado ×100 (Int). Nada de float em valor.
+// As tabelas de sessão/conta do Better Auth entram na fase 3, geradas pela CLI dele; aqui fica o User compatível.
 
 generator client {
   provider = "prisma-client"
@@ -7,6 +9,489 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ───────────────────────── Usuário e carteira ─────────────────────────
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id            String   @id @default(cuid())
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  role          Role     @default(USER)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  wallet        Wallet?
+  bets          Bet[]
+  favorites     Favorite[]
+  notifications Notification[]
+  responsible   ResponsibleSettings?
+  auditLogs     AuditLog[]
+}
+
+model Wallet {
+  id           String        @id @default(cuid())
+  userId       String        @unique
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balanceCents Int           @default(0)
+  updatedAt    DateTime      @updatedAt
+  entries      LedgerEntry[]
+}
+
+enum LedgerType {
+  DEPOSIT_DEMO
+  STAKE
+  PAYOUT
+  CASHOUT
+  REFUND
+  ADJUST
+}
+
+/// Toda mudança de saldo grava uma linha aqui, na mesma transação. O saldo é derivável da soma.
+model LedgerEntry {
+  id                String     @id @default(cuid())
+  walletId          String
+  wallet            Wallet     @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  type              LedgerType
+  amountCents       Int // positivo entra, negativo sai
+  balanceAfterCents Int
+  refType           String? // "Bet", "CashOut"...
+  refId             String?
+  createdAt         DateTime   @default(now())
+
+  @@index([walletId, createdAt])
+}
+
+// ───────────────────────── Catálogo ─────────────────────────
+
+enum SportKind {
+  TEAM
+  INDIVIDUAL
+  RACING
+}
+
+model Sport {
+  id           String        @id @default(cuid())
+  slug         String        @unique
+  name         String
+  kind         SportKind
+  sortOrder    Int           @default(0)
+  competitions Competition[]
+  participants Participant[]
+}
+
+model Competition {
+  id          String     @id @default(cuid())
+  sportId     String
+  sport       Sport      @relation(fields: [sportId], references: [id], onDelete: Cascade)
+  slug        String
+  name        String
+  country     String? // código ISO-3166 alfa-2, ou null para internacional
+  tier        Int        @default(1)
+  externalIds Json?
+  events      Event[]
+  standings   Standing[]
+
+  @@unique([sportId, slug])
+}
+
+enum ParticipantKind {
+  TEAM
+  PLAYER
+  FIGHTER
+  HORSE
+  JOCKEY
+  TRAINER
+}
+
+model Participant {
+  id          String          @id @default(cuid())
+  sportId     String
+  sport       Sport           @relation(fields: [sportId], references: [id], onDelete: Cascade)
+  kind        ParticipantKind
+  name        String
+  shortName   String?
+  country     String?
+  /// Força (Elo). Base do motor de odds quando não há odd de provider.
+  rating      Int             @default(1500)
+  externalIds Json?
+
+  events        EventParticipant[]
+  markets       Market[]           @relation("MarketPlayer")
+  standings     Standing[]
+  runsAsHorse   RaceRunner[]       @relation("RunnerHorse")
+  runsAsJockey  RaceRunner[]       @relation("RunnerJockey")
+  runsAsTrainer RaceRunner[]       @relation("RunnerTrainer")
+
+  @@index([sportId, kind])
+}
+
+enum EventKind {
+  MATCH
+  RACE
+}
+
+enum EventStatus {
+  SCHEDULED
+  LIVE
+  FINISHED
+  CANCELLED
+}
+
+model Event {
+  id            String      @id @default(cuid())
+  competitionId String
+  competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  kind          EventKind   @default(MATCH)
+  name          String? // nome do páreo, do card de luta...
+  startsAt      DateTime
+  status        EventStatus @default(SCHEDULED)
+  homeScore     Int?
+  awayScore     Int?
+  /// Distância, pista, classe (páreos); rodada (ligas). Sem valores monetários.
+  details       Json?
+  externalIds   Json?
+  /// Semente do simulador ao vivo (D04).
+  simSeed       Int
+
+  participants EventParticipant[]
+  markets      Market[]
+  incidents    LiveIncident[]
+  runners      RaceRunner[]
+
+  @@index([competitionId, startsAt])
+  @@index([status, startsAt])
+}
+
+enum ParticipantRole {
+  HOME
+  AWAY
+  RUNNER
+}
+
+model EventParticipant {
+  eventId       String
+  event         Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  participantId String
+  participant   Participant     @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  role          ParticipantRole
+  number        Int?
+
+  @@id([eventId, participantId])
+}
+
+// ───────────────────────── Mercados ─────────────────────────
+
+enum MarketType {
+  MATCH_RESULT // 1X2
+  MONEYLINE // vencedor, sem empate
+  DOUBLE_CHANCE
+  TOTALS // mais/menos (linha)
+  BTTS // ambos marcam
+  HANDICAP
+  ASIAN_HANDICAP
+  CORRECT_SCORE
+  CORNERS_TOTAL
+  CARDS_TOTAL
+  PLAYER_TO_SCORE
+  METHOD_OF_VICTORY
+  RACE_WIN
+  RACE_PLACE
+  RACE_EXACTA
+  RACE_TRIFECTA
+}
+
+enum MarketStatus {
+  OPEN
+  SUSPENDED
+  SETTLED
+  VOID
+}
+
+enum MarketSource {
+  PROVIDER
+  ENGINE
+}
+
+model Market {
+  id        String       @id @default(cuid())
+  eventId   String
+  event     Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  type      MarketType
+  /// Linha ×100: 2,5 → 250; −0,25 → −25. Null quando o mercado não tem linha.
+  lineX100  Int?
+  playerId  String?
+  player    Participant? @relation("MarketPlayer", fields: [playerId], references: [id])
+  status    MarketStatus @default(OPEN)
+  source    MarketSource @default(ENGINE)
+  /// Margem aplicada, em pontos-base (600 = 6%).
+  marginBps Int
+  sortOrder Int          @default(0)
+  updatedAt DateTime     @updatedAt
+
+  selections Selection[]
+
+  @@index([eventId, type])
+}
+
+enum SelectionResult {
+  PENDING
+  WIN
+  LOSE
+  VOID
+  HALF_WIN
+  HALF_LOSE
+}
+
+model Selection {
+  id          String          @id @default(cuid())
+  marketId    String
+  market      Market          @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  /// Código estável para a lógica: HOME, DRAW, AWAY, OVER, UNDER, YES, NO, 1X, RUNNER:7...
+  code        String
+  label       String
+  oddMilli    Int
+  /// Probabilidade "justa" (sem margem) que gerou a odd. Não é valor monetário.
+  probability Float
+  result      SelectionResult @default(PENDING)
+  sortOrder   Int             @default(0)
+
+  history OddsHistory[]
+  legs    BetLeg[]
+
+  @@unique([marketId, code])
+}
+
+model OddsHistory {
+  id          String    @id @default(cuid())
+  selectionId String
+  selection   Selection @relation(fields: [selectionId], references: [id], onDelete: Cascade)
+  oddMilli    Int
+  at          DateTime  @default(now())
+
+  @@index([selectionId, at])
+}
+
+// ───────────────────────── Ao vivo e estatísticas ─────────────────────────
+
+enum IncidentType {
+  KICKOFF
+  GOAL
+  YELLOW_CARD
+  RED_CARD
+  CORNER
+  PENALTY
+  SUBSTITUTION
+  HALF_TIME
+  FULL_TIME
+  POINT
+}
+
+/// Cache do que o simulador gerou (D04): pode ser apagado e recalculado.
+model LiveIncident {
+  id      String           @id @default(cuid())
+  eventId String
+  event   Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  minute  Int
+  type    IncidentType
+  side    ParticipantRole?
+  data    Json?
+
+  @@index([eventId, minute])
+}
+
+model Standing {
+  id            String      @id @default(cuid())
+  competitionId String
+  competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  participantId String
+  participant   Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  season        String
+  position      Int
+  played        Int         @default(0)
+  won           Int         @default(0)
+  drawn         Int         @default(0)
+  lost          Int         @default(0)
+  scoredFor     Int         @default(0)
+  scoredAgainst Int         @default(0)
+  points        Int         @default(0)
+
+  @@unique([competitionId, season, participantId])
+}
+
+// ───────────────────────── Cavalos ─────────────────────────
+
+model RaceRunner {
+  id          String       @id @default(cuid())
+  eventId     String
+  event       Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  horseId     String
+  horse       Participant  @relation("RunnerHorse", fields: [horseId], references: [id])
+  jockeyId    String?
+  jockey      Participant? @relation("RunnerJockey", fields: [jockeyId], references: [id])
+  trainerId   String?
+  trainer     Participant? @relation("RunnerTrainer", fields: [trainerId], references: [id])
+  number      Int
+  draw        Int? // baia de largada
+  weightGrams Int
+  form        String? // últimas chegadas, ex.: "3-1-5-2"
+  scratched   Boolean      @default(false)
+  finishPos   Int?
+
+  @@unique([eventId, number])
+}
+
+// ───────────────────────── Apostas ─────────────────────────
+
+enum BetKind {
+  SINGLE
+  MULTIPLE
+  SYSTEM
+  BUILDER
+}
+
+enum BetStatus {
+  OPEN
+  WON
+  LOST
+  VOID
+  CASHED_OUT
+  PARTIAL_CASHED
+}
+
+model Bet {
+  id                   String    @id @default(cuid())
+  userId               String
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind                 BetKind
+  /// Sistema: "2/3" = todas as duplas de 3 seleções.
+  systemSpec           String?
+  stakeCents           Int
+  potentialReturnCents Int
+  returnCents          Int?
+  status               BetStatus @default(OPEN)
+  placedAt             DateTime  @default(now())
+  settledAt            DateTime?
+
+  legs     BetLeg[]
+  cashOuts CashOut[]
+
+  @@index([userId, placedAt])
+  @@index([status])
+}
+
+model BetLeg {
+  id                  String          @id @default(cuid())
+  betId               String
+  bet                 Bet             @relation(fields: [betId], references: [id], onDelete: Cascade)
+  selectionId         String
+  selection           Selection       @relation(fields: [selectionId], references: [id])
+  oddMilliAtPlacement Int
+  result              SelectionResult @default(PENDING)
+
+  @@unique([betId, selectionId])
+}
+
+model CashOut {
+  id          String   @id @default(cuid())
+  betId       String
+  bet         Bet      @relation(fields: [betId], references: [id], onDelete: Cascade)
+  amountCents Int
+  /// Fração da aposta encerrada, em pontos-base (10000 = total).
+  fractionBps Int
+  createdAt   DateTime @default(now())
+}
+
+// ───────────────────────── Usuário: extras ─────────────────────────
+
+enum FavoriteType {
+  SPORT
+  COMPETITION
+  EVENT
+  PARTICIPANT
+}
+
+model Favorite {
+  id         String       @id @default(cuid())
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entityType FavoriteType
+  entityId   String
+  createdAt  DateTime     @default(now())
+
+  @@unique([userId, entityType, entityId])
+}
+
+enum NotificationType {
+  BET_SETTLED
+  CASHOUT
+  ODDS_CHANGED
+  EVENT_STARTING
+  LIMIT_REACHED
+  SYSTEM
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  body      String
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, readAt])
+}
+
+model ResponsibleSettings {
+  id                String    @id @default(cuid())
+  userId            String    @unique
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Limites por período de 1, 7 ou 30 dias. Null = sem limite.
+  periodDays        Int       @default(7)
+  depositLimitCents Int?
+  lossLimitCents    Int?
+  stakeLimitCents   Int?
+  sessionLimitMin   Int?
+  selfExcludedUntil DateTime?
+  updatedAt         DateTime  @updatedAt
+}
+
+// ───────────────────────── Operação ─────────────────────────
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+model ProviderSync {
+  id         String   @id @default(cuid())
+  provider   String
+  resource   String
+  fetchedAt  DateTime
+  ttlSeconds Int
+  quotaUsed  Int      @default(0)
+
+  @@unique([provider, resource])
 }
 
 /// Configurações da casa (ex.: margem padrão). Valores numéricos sempre inteiros.

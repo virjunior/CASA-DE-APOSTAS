@@ -24,3 +24,17 @@ export function oddTrend(current: number, previous: number | undefined): OddTren
   if (previous === undefined || previous === current) return "same";
   return current > previous ? "up" : "down";
 }
+
+/** Linha de mercado ×100 → "2,5", "−0,25", "168,5". */
+export function formatLine(lineX100: number): string {
+  const abs = Math.abs(lineX100);
+  const whole = Math.floor(abs / 100);
+  const frac = abs % 100;
+  const text =
+    frac === 0
+      ? String(whole)
+      : frac % 10 === 0
+        ? `${whole},${frac / 10}`
+        : `${whole},${String(frac).padStart(2, "0")}`;
+  return lineX100 < 0 ? `−${text}` : text;
+}
