@@ -17,7 +17,7 @@ Decisões e o motivo de cada uma: [DECISOES.md](DECISOES.md).
 | 0 | **Fundação:** Next (TS strict), Tailwind, shadcn, ESLint/Prettier, Vitest, Playwright, Postgres local (`prisma dev`, D09), Prisma, `.env.example`, gitleaks ok | `dev`, `test`, `e2e` (1 smoke) e `db:migrate` rodam limpos | ✅ 11/12/2026 · d9bbb71 |
 | 1 | **Marca + design system:** logo SVG, tokens, fontes, tema escuro/claro, `/design-system` | página mostra cores, tipos, espaços, raios, sombras, easing, componentes base; contraste medido e anotado | ✅ 11/12/2026 · 7dc787d |
 | 2 | **Schema completo + seed rico + motor de odds** (prob→margem→odd, remoção de margem) | `db:seed` cria todos os esportes/ligas; testes do motor passam | ✅ 11/12/2026 · 5960f25 |
-| 3 | **Auth** (e-mail/senha + Google, Better Auth) + carteira 1.000 créditos + ledger + banner demo | cadastro→login→saldo 1.000; teste de transação de carteira | ⬜ |
+| 3 | **Auth** (e-mail/senha + Google, Better Auth) + carteira 1.000 créditos + ledger + banner demo | cadastro→login→saldo 1.000; teste de transação de carteira | ✅ 11/12/2026 · 705d50f |
 | 4 | **Navegação e catálogo:** shell mobile-first (tab bar), esportes, ligas, página do evento com mercados, skeletons, favoritos, estados vazios | todas as telas com dado do seed, sem mock | ⬜ |
 | 5 | **Bilhete:** simples, múltipla, sistema; bottom sheet; aviso de odd alterada; aposta transacional | testes de retorno/sistema; E2E colocar múltipla | ⬜ |
 | 6 | **Liquidação** + histórico com filtros + extrato | testes de liquidação (incl. asiático meio-green/meio-red, void) | ⬜ |
