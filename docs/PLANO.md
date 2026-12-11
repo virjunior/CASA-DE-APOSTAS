@@ -24,7 +24,7 @@ Decisões e o motivo de cada uma: [DECISOES.md](DECISOES.md).
 | 7 | **Ao vivo:** simulador minuto a minuto, SSE, placar/odds em tempo real, suspensão após evento | jogo simulado roda; mercado suspende após gol; reconexão sem perda | ✅ 11/12/2026 `6417020` |
 | 8 | **Cash out** parcial e total | testes de valor justo de cash out; E2E | ✅ 11/12/2026 `83336fb` |
 | 9 | **Mercados avançados + bet builder** (correlação tratada) | asiático, placar exato, escanteios, cartões, jogador, método MMA | ✅ 11/12/2026 `2701b60` |
-| 10 | **Providers reais** (The Odds API, API-Football) + cache TTL + cron + fallback + orçamento de cota | sem chave → seed; com chave → dados reais; cota registrada | ⬜ |
+| 10 | **Providers reais** (The Odds API, API-Football) + cache TTL + cron + fallback + orçamento de cota | sem chave → seed; com chave → dados reais; cota registrada | ✅ 11/12/2026 `da96eca` |
 | 11 | **Cavalos:** The Racing API, tela de páreo, vencedor/placê/exata/trifeta, corrida animada | páreo simulado liquida exata/trifeta corretamente | ⬜ |
 | 12 | **Jogo responsável + notificações** | limites bloqueiam aposta; autoexclusão bloqueia a área de apostas | ⬜ |
 | 13 | **Admin:** dashboard (volume, GGR, payout, margem real×teórica, gráficos), gestão, risco, auditoria | ações de admin geram AuditLog | ⬜ |
