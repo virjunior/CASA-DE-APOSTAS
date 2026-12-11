@@ -20,7 +20,7 @@ Decisões e o motivo de cada uma: [DECISOES.md](DECISOES.md).
 | 3 | **Auth** (e-mail/senha + Google, Better Auth) + carteira 1.000 créditos + ledger + banner demo | cadastro→login→saldo 1.000; teste de transação de carteira | ✅ 11/12/2026 · 705d50f |
 | 4 | **Navegação e catálogo:** shell mobile-first (tab bar), esportes, ligas, página do evento com mercados, skeletons, favoritos, estados vazios | todas as telas com dado do seed, sem mock | ✅ 11/12/2026 · 036bb75 |
 | 5 | **Bilhete:** simples, múltipla, sistema; bottom sheet; aviso de odd alterada; aposta transacional | testes de retorno/sistema; E2E colocar múltipla | ✅ 11/12/2026 · 04283fe |
-| 6 | **Liquidação** + histórico com filtros + extrato | testes de liquidação (incl. asiático meio-green/meio-red, void) | ⬜ |
+| 6 | **Liquidação** + histórico com filtros + extrato | testes de liquidação (incl. asiático meio-green/meio-red, void) | ✅ 11/12/2026 · 93615c6 |
 | 7 | **Ao vivo:** simulador minuto a minuto, SSE, placar/odds em tempo real, suspensão após evento | jogo simulado roda; mercado suspende após gol; reconexão sem perda | ⬜ |
 | 8 | **Cash out** parcial e total | testes de valor justo de cash out; E2E | ⬜ |
 | 9 | **Mercados avançados + bet builder** (correlação tratada) | asiático, placar exato, escanteios, cartões, jogador, método MMA | ⬜ |
