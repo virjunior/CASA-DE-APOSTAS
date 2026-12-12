@@ -53,7 +53,9 @@ Primeira vez: `cp .env.example .env` → `pnpm install` → `pnpm db:up` → `pn
 - **Cor nova:** entra em `src/styles/palette.ts` **e** no `globals.css`; o teste falha se divergirem ou se faltar contraste.
 - **Verde-ácido no tema claro some (1,04:1):** para preenchimento que precisa aparecer, usar `primary`; para texto/ícone/barra, `acid-ink`.
 - **Prints do Playwright MCP** só podem ser salvos dentro do projeto: vão para `.playwright-mcp/` (no .gitignore).
-- **Aviso de peer do ESLint 10** vem de plugins do `eslint-config-next`; o lint roda limpo.
+- **Aviso de peer do ESLint 10** vem de plugins do `eslint-config-next` (react, import, jsx-a11y declaram só até a 9);
+  o lint roda limpo. Some quando o Next atualizar esses plugins — conferir com `pnpm peers check` ao subir o
+  `eslint-config-next`. Não voltar o ESLint para a 9 só por causa do aviso.
 - **`select` do Prisma com spread:** chave repetida depois do `...spread` substitui a de dentro sem erro de tipo (o histórico perdeu `sport` e `rating` assim). Juntar os campos à mão.
 - **`sr-only` dentro de faixa rolável:** é `absolute`; sem `relative` no contêiner `overflow-x-auto`, escapa e alarga a página no celular (deslocava o botão fixo do bilhete). Teste "nenhuma página rola para o lado" no catalog.spec.
 - **Build da Vercel reaproveita o `node_modules` do cache** e pula o `postinstall`: por isso o `build` roda `prisma generate` e `fetch-fonts` antes do `next build`.
