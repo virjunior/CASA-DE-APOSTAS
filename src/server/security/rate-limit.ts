@@ -14,6 +14,8 @@ export const RULES = {
   bet: { windowSec: 60, max: 30 },
   cashOut: { windowSec: 60, max: 20 },
   exotic: { windowSec: 60, max: 60 },
+  casino: { windowSec: 60, max: 60 },
+  casinoSeed: { windowSec: 60, max: 10 },
   favorite: { windowSec: 60, max: 60 },
   wallet: { windowSec: 60, max: 10 },
   limits: { windowSec: 60, max: 10 },

@@ -360,3 +360,28 @@ Saiu da revisão de acessibilidade e da revisão de lógica da fase 16.
   Causa: 7 consultas completas, uma por esporte, em fila no pool de 1 conexão (~550 ms). Agora uma consulta leve
   (id + esporte) escolhe os 5 de cada esporte e uma completa carrega só eles (~145 ms): `/esportes` foi de ~0,72 s
   para ~0,31 s por pedido.
+
+## D31 — Cassino (fase 16c): sorteio verificável próprio e a mesma carteira do esporte (12/12/2026)
+
+- **Provably fair escrito aqui (~40 linhas sobre `node:crypto`):** os pacotes de npm encontrados
+  (probably-fair, node-provably-fair, fair-random) têm manutenção incerta, e os repositórios de cassino têm
+  licença confusa ou são web3. O esquema é o padrão do mercado: `HMAC-SHA256(chave = semente do servidor,
+  mensagem = "semente do jogador:nonce:bloco")`, 4 bytes por número (÷ 2³²). O hash da semente do servidor
+  aparece antes; a semente só é revelada quando o jogador troca o par. Domínio em `src/server/domain/casino`.
+- **Uma semente ativa por pessoa**, garantida pela trava da carteira (`lockWallet`): a criação e a troca
+  rodam dentro da mesma transação que trava. O nonce sobe 1 por rodada; `@@unique([seedId, nonce])` barra
+  rodada repetida, e `@@unique([userId, clientRequestId])` deixa o giro idempotente.
+- **Mesma carteira, mesmo extrato:** a rodada lança `STAKE` e `PAYOUT` com `refType: "CasinoRound"`. Por isso
+  o limite de perda, o limite por aposta, a autoexclusão e a pausa valem para o cassino sem código novo (o
+  guarda roda dentro da transação, depois da trava). O extrato mostra "Aposta no cassino" / "Prêmio no cassino".
+- **Relógio da sessão conta rodadas:** `playSessionStart` junta apostas e rodadas. A tela mostra "Jogando há N
+  minutos" com link para os limites. Não há giro automático, nem "quase ganhou" inventado.
+- **O saldo do cabeçalho só atualiza depois de a roda parar:** a ação não chama `refresh()` no sucesso, senão o
+  saldo entregaria o resultado antes da animação. O `router.refresh()` vem com a revelação. Em bloqueio por
+  limite, atualiza na hora.
+- **Jogo de várias etapas (blackjack, mines):** a troca de sementes precisa ser recusada enquanto houver rodada
+  aberta, senão a semente seria revelada com a mão ainda em jogo.
+- **Acessibilidade da mesa:** o nome acessível de cada casa contém o texto visível ("2 : 1: 1ª coluna, paga 3
+  vezes", WCAG 2.5.3), e o selo com o valor da ficha fica fora do botão (dentro, o axe o conta como texto
+  visível). A roda é decorativa (`aria-hidden`); o resultado sai numa região `role=status`. As coordenadas do SVG
+  são arredondadas em 2 casas: Node e navegador divergiam no último dígito do seno (erro de hidratação).

@@ -36,6 +36,8 @@ model User {
   notifications Notification[]
   responsible   ResponsibleSettings?
   auditLogs     AuditLog[]
+  casinoSeeds   CasinoSeed[]
+  casinoRounds  CasinoRound[]
 }
 
 model Session {
@@ -529,6 +531,56 @@ model ResponsibleSettings {
   pendingLimits     Json?
   pendingFrom       DateTime?
   updatedAt         DateTime  @updatedAt
+}
+
+// ───────────────────────── Cassino (fase 16c) ─────────────────────────
+
+enum CasinoGame {
+  ROULETTE
+  BLACKJACK
+  CRASH
+  MINES
+}
+
+/// Par de sementes do sorteio verificável. Uma ativa por usuário (garantido no código, com a carteira travada).
+/// A semente do servidor só aparece ao jogador depois de trocada (`revealedAt`); antes, só o hash.
+model CasinoSeed {
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  serverSeed     String
+  serverSeedHash String
+  clientSeed     String
+  /// Rodadas já jogadas com este par; a próxima usa este valor e soma 1.
+  nonce          Int           @default(0)
+  active         Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  revealedAt     DateTime?
+  rounds         CasinoRound[]
+
+  @@index([userId, active])
+}
+
+model CasinoRound {
+  id              String     @id @default(cuid())
+  userId          String
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game            CasinoGame
+  seedId          String
+  seed            CasinoSeed @relation(fields: [seedId], references: [id], onDelete: Cascade)
+  nonce           Int
+  stakeCents      Int
+  payoutCents     Int        @default(0)
+  /// O que foi apostado e o que saiu, no formato de cada jogo.
+  bet             Json
+  outcome         Json
+  clientRequestId String
+  createdAt       DateTime   @default(now())
+
+  @@unique([userId, clientRequestId])
+  @@unique([seedId, nonce])
+  @@index([userId, createdAt])
+  @@index([game, createdAt])
 }
 
 // ───────────────────────── Operação ─────────────────────────

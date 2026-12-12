@@ -135,18 +135,29 @@ export function responsibleGuard(): BetGuard {
   };
 }
 
-/** Início da sessão de jogo pelas apostas recentes (ver `sessionStart`). Olha no máximo 24 h para trás. */
-async function playSessionStart(db: Db, userId: string, now: Date): Promise<Date | null> {
+/**
+ * Início da sessão de jogo pelas apostas e rodadas de cassino recentes (ver `sessionStart`). Olha no máximo 24 h
+ * para trás.
+ */
+export async function playSessionStart(db: Db, userId: string, now: Date): Promise<Date | null> {
+  const since = new Date(now.getTime() - DAY_MS);
+  // Em sequência: roda dentro da transação da aposta, que tem uma conexão só.
   const bets = await db.bet.findMany({
-    where: { userId, placedAt: { gte: new Date(now.getTime() - DAY_MS), lte: now } },
+    where: { userId, placedAt: { gte: since, lte: now } },
     orderBy: { placedAt: "desc" },
     select: { placedAt: true },
     take: 1000,
   });
-  return sessionStart(
-    bets.map((b) => b.placedAt),
-    now,
+  const rounds = await db.casinoRound.findMany({
+    where: { userId, createdAt: { gte: since, lte: now } },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true },
+    take: 1000,
+  });
+  const times = [...bets.map((b) => b.placedAt), ...rounds.map((r) => r.createdAt)].sort(
+    (a, b) => b.getTime() - a.getTime(),
   );
+  return sessionStart(times, now);
 }
 
 /** Aviso de limite atingido: no máximo um por tipo a cada 24 h, para não virar enxurrada. */

@@ -31,6 +31,12 @@ const TYPE_LABEL: Record<LedgerType, string> = {
   ADJUST: "Ajuste",
 };
 
+function entryLabel(type: LedgerType, refType: string | null) {
+  if (refType === "DemoDeposit") return "Créditos adicionados";
+  if (refType === "CasinoRound") return `${TYPE_LABEL[type]} no cassino`;
+  return TYPE_LABEL[type];
+}
+
 const TYPE_OPTIONS = [
   { value: "tudo", label: "Tudo" },
   { value: "apostas", label: "Apostas" },
@@ -127,7 +133,7 @@ async function LedgerContent({
                 >
                   <div className="min-w-0">
                     <p className="font-medium">
-                      {e.refType === "DemoDeposit" ? "Créditos adicionados" : TYPE_LABEL[e.type]}
+                      {entryLabel(e.type, e.refType)}
                     </p>
                     <p className="text-xs text-fg-muted">
                       <time dateTime={e.createdAt.toISOString()}>

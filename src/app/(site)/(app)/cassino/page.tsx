@@ -1,40 +1,46 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { EmptyState } from "@/components/catalog/empty-state";
 import { PageHeading } from "@/components/catalog/page-heading";
-import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Cassino | Crava Bet" };
 
 const GAMES = [
-  { name: "Roleta europeia", text: "Um zero só, com a chance de cada aposta à mostra." },
+  {
+    name: "Roleta europeia",
+    text: "Um zero só, com a chance de cada aposta à mostra.",
+    href: "/cassino/roleta",
+  },
   { name: "Blackjack", text: "Pedir, parar ou dobrar, com as regras da mesa na tela." },
   { name: "Crash", text: "O multiplicador sobe ao vivo; saia antes de ele cair." },
   { name: "Mines", text: "Abra casas na grade; a odd cresce a cada acerto." },
 ];
 
-/** Porta de entrada do cassino (fase 16c). Por enquanto só anuncia o que vem, sem jogo de mentira. */
+/** Entrada do cassino (fase 16c): os jogos abertos levam à mesa; os outros dizem que ainda vêm. */
 export default function Page() {
   return (
     <main className="flex flex-col gap-8">
       <PageHeading title="Cassino">
-        Jogos de mesa com os mesmos créditos fictícios e os mesmos limites de jogo responsável.
+        Jogos de mesa com os mesmos créditos fictícios e os mesmos limites de jogo responsável. Todo
+        sorteio é feito no servidor e dá para conferir.
       </PageHeading>
-      <EmptyState
-        title="Em construção"
-        action={
-          <Button asChild variant="outline">
-            <Link href="/esportes">Voltar aos esportes</Link>
-          </Button>
-        }
-      >
-        O cassino ainda não abriu. Estes são os primeiros jogos da fila, com sorteio no servidor e
-        resultado que dá para conferir.
-      </EmptyState>
       <ul className="grid gap-3 sm:grid-cols-2">
         {GAMES.map((g) => (
-          <li key={g.name} className="rounded-md border border-line bg-surface p-4">
-            <p className="font-medium">{g.name}</p>
+          <li
+            key={g.name}
+            className="relative flex flex-col gap-1 rounded-md border border-line bg-surface p-4 has-[a:hover]:border-line-strong"
+          >
+            {g.href ? (
+              <Link
+                href={g.href}
+                className="font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring"
+              >
+                {g.name}
+              </Link>
+            ) : (
+              <p className="font-medium">
+                {g.name} <span className="text-sm font-normal text-fg-muted">· em breve</span>
+              </p>
+            )}
             <p className="text-sm text-fg-muted">{g.text}</p>
           </li>
         ))}
