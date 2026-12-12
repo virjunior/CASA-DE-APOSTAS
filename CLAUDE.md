@@ -56,3 +56,5 @@ Primeira vez: `cp .env.example .env` → `pnpm install` → `pnpm db:up` → `pn
 - **Aviso de peer do ESLint 10** vem de plugins do `eslint-config-next`; o lint roda limpo.
 - **`select` do Prisma com spread:** chave repetida depois do `...spread` substitui a de dentro sem erro de tipo (o histórico perdeu `sport` e `rating` assim). Juntar os campos à mão.
 - **`sr-only` dentro de faixa rolável:** é `absolute`; sem `relative` no contêiner `overflow-x-auto`, escapa e alarga a página no celular (deslocava o botão fixo do bilhete). Teste "nenhuma página rola para o lado" no catalog.spec.
+- **Build da Vercel reaproveita o `node_modules` do cache** e pula o `postinstall`: por isso o `build` roda `prisma generate` e `fetch-fonts` antes do `next build`.
+- **Migração no Neon é manual:** o build não roda `migrate`. O `DATABASE_URL` é sensível na Vercel (o `env pull` devolve vazio); pegar no painel do Neon, nunca gravar em arquivo. Comandos no checklist da Fase 17 do PLANO.md.
