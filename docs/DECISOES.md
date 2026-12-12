@@ -552,3 +552,42 @@ rolante:
   ajuda, mas o formato do ícone é que diferencia. Rolos girando ficam `aria-hidden`; o resultado vai para a
   região `status` e o rótulo dos rolos diz a linha. Com `prefers-reduced-motion`, o resultado aparece direto.
 - **Saldo só depois que os rolos param** (`router.refresh` no fim da animação), como na roleta.
+
+## D40 — Por que não há jogos de fornecedor (Aviator, Fortune Tiger, cassino ao vivo...) (12/12/2026)
+
+Os jogos que aparecem nas casas de verdade não são das casas: são de **fornecedores** (Pragmatic Play, Evolution,
+PG Soft, Spribe etc.). Eles não entram aqui, por três motivos:
+
+- **Contrato e licença:** o fornecedor só libera o jogo para operador licenciado, por contrato comercial,
+  normalmente por um **agregador** pago (cobra por GGR). A integração usa carteira do operador com dinheiro real;
+  não existe versão para portfólio. Os modos "demo" que esses jogos têm rodam no servidor do fornecedor e só podem
+  ser embutidos por quem tem o contrato.
+- **Cópia não serve:** refazer um desses jogos com outro nome (mesma mecânica identificável, arte, personagem ou
+  som) é imitar produto e marca de terceiros. Vai contra a regra do projeto ("nada que imite marca ou layout de
+  casa real") e pode infringir direito autoral.
+- **Não daria para conferir:** o resultado de um jogo de fornecedor sai do servidor dele. Aqui todo sorteio é nosso
+  e verificável (D31), e a margem é aberta; isso é o que o portfólio mostra.
+
+**O que se faz no lugar:** jogos próprios em gêneros comuns (roleta, blackjack, crash, mines, caça-níquel, plinko),
+com arte, som e animação próprios, sorteio verificável e RTP testado. Gênero e mecânica genérica (rolos, grade,
+multiplicador que sobe) são livres; o que não se copia é o jogo específico de alguém.
+
+## D41 — Plinko, som e vitrine do cassino (12/12/2026)
+
+**Plinko:** 8, 12 ou 16 linhas × risco baixo/médio/alto (9 mesas). A bola desce por `rows` sorteios do par de
+sementes (`plinkoPath`: float < 0,5 vai para a esquerda), então a casa final segue a binomial; a tabela de cada mesa
+é simétrica, feita à mão com números redondos, e o teste confere que o RTP exato de **cada** mesa fica entre 98,5% e
+99%. Pagamento com `floor` e o mesmo teto dos outros jogos. Escrito do zero: as bases achadas usam física
+(matter-js, resultado não verificável) ou não têm sorteio conferível.
+Na tela, várias bolas podem cair ao mesmo tempo; o saldo do cabeçalho só atualiza quando a última pousa (antes, ele
+entregaria o resultado). Com movimento reduzido, a bola pousa direto.
+
+**Som:** ZzFX (MIT, ~1 KB), sons sintetizados por parâmetros, sem arquivo de áudio. Carregado sob demanda no
+primeiro som (ele cria o `AudioContext` ao importar). Ligado por padrão, botão "Som" em todos os jogos
+(`aria-pressed`); a escolha fica no `localStorage` (`crava-sound`). Som nunca é a única pista: todo resultado também
+sai em texto no `role="status"`.
+
+**Vitrine:** o `/cassino` virou grade de cartões com capa (ícone do Lucide sobre brilho e pontos), nome e RTP. O RTP
+vem das constantes do domínio; crash e mines leem a margem do `Setting` (dinâmico, em Suspense). Destaque de ganho no
+caça-níquel (casa acesa, ícone pulando) com no máximo 3 repetições de animação (WCAG 2.2.2) e só com movimento
+permitido.

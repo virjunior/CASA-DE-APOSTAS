@@ -14,6 +14,7 @@ import { rotateSeed, type FairState } from "./casino";
 import { startCrash, stepCrash, type CrashResult } from "./crash";
 import { minesAction, startMines, type MinesResult } from "./mines";
 import { spinRoulette, type SpinResult } from "./roulette";
+import { dropPlinko, type PlinkoResult } from "./plinko";
 import { spinSlot, type SlotResult } from "./slot";
 
 const cents = z.number().int().positive().max(100_000_000);
@@ -146,6 +147,19 @@ export async function spinSlotAction(raw: unknown): Promise<SlotActionResult> {
   const parsed = startSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, code: "INVALID", message: "Aposta inválida." };
   return guarded((userId, now) => spinSlot(prisma, userId, parsed.data, now, responsibleGuard()));
+}
+
+const plinkoSchema = startSchema.extend({
+  rows: z.union([z.literal(8), z.literal(12), z.literal(16)]),
+  risk: z.enum(["low", "medium", "high"]),
+});
+
+export type PlinkoActionResult = PlinkoResult | { ok: false; code: "AUTH" | "RATE" };
+
+export async function dropPlinkoAction(raw: unknown): Promise<PlinkoActionResult> {
+  const parsed = plinkoSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, code: "INVALID", message: "Aposta inválida." };
+  return guarded((userId, now) => dropPlinko(prisma, userId, parsed.data, now, responsibleGuard()));
 }
 
 const minesStartSchema = z.object({

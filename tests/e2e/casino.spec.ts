@@ -196,3 +196,34 @@ test.describe("caça-níquel", () => {
     await expectNoAxeViolations(page);
   });
 });
+
+test.describe("plinko", () => {
+  test("solta a bola, mostra a casa e o saldo acompanha", async ({ page }) => {
+    test.slow();
+    await signUp(page, "plinko");
+    await page.goto("/cassino");
+    await expect(page.getByText("RTP").first()).toBeVisible();
+    await page.getByRole("link", { name: /Plinko/ }).click();
+    await expect(page).toHaveURL(/\/cassino\/plinko$/);
+    await expect(page.getByTestId("sound-toggle")).toBeVisible();
+
+    await page.getByRole("radio", { name: "10,00", exact: true }).click();
+    await page.getByRole("radio", { name: "8", exact: true }).click();
+    await page.getByRole("radio", { name: "baixo", exact: true }).click();
+    await page.getByTestId("plinko-drop").click();
+    const result = page.getByTestId("plinko-result");
+    // Com animação: a bola desce os pinos e só então o resultado aparece.
+    await expect(result).toContainText("Rodada 0.", { timeout: 20_000 });
+    await expect(result).toContainText(/Você recebeu|Não foi desta vez/);
+    // 8 linhas, risco baixo, aposta de 10: paga 10 × (0,5; 1; 1,1; 2,1 ou 5,6).
+    await expect(page.getByTestId("balance")).toHaveText(
+      /^(995,00|1\.000,00|1\.001,00|1\.011,00|1\.046,00) créditos$/,
+      { timeout: 20_000 },
+    );
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoAxeViolations(page);
+  });
+});

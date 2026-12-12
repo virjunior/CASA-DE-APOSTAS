@@ -44,7 +44,8 @@ test.describe("catálogo", () => {
     await page.goto("/ao-vivo");
     await expect(page.getByRole("heading", { level: 1, name: "Ao vivo" })).toBeVisible();
     const rows = page.getByTestId("event-row");
-    if (await rows.count()) await expect(rows.first()).toContainText(/Ao vivo/i);
+    // No apito final o relógio já mostra "Encerrado", antes de o jogo sair da lista.
+    if (await rows.count()) await expect(rows.first()).toContainText(/Ao vivo|Encerrado/i);
   });
 
   test("evento inexistente mostra página de não encontrado", async ({ page }) => {

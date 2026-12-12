@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioChips } from "@/components/ui/radio-chips";
 import { formatCredits } from "@/lib/format";
+import { play } from "@/lib/sound";
 import {
   cashOutCrashAction,
   startCrashAction,
@@ -28,6 +29,7 @@ import {
 import { CrashChart, type CrashChartHandle } from "./crash-chart";
 import { FairPanel } from "./fair-panel";
 import { SessionClock } from "./session-clock";
+import { SoundToggle } from "./sound-toggle";
 
 const STAKES = ["100", "500", "1000", "5000", "10000"] as const;
 
@@ -96,6 +98,7 @@ export function CrashGame({
 
   const finish = (r: CrashRound) => {
     setRound(r);
+    play(r.view.status === "cashed" ? "win" : "boom");
     setHistory((h) => [r.view.crashX100!, ...h].slice(0, 12));
     setFair((f) => ({ ...f, nonce: Math.max(f.nonce, r.nonce + 1) }));
     // Saldo do cabeçalho só depois do fim: antes, ele entregaria o resultado.
@@ -108,8 +111,10 @@ export function CrashGame({
       return;
     }
     setStarted((s) => s ?? new Date().toISOString());
-    if (r.view.status === "flying") setRound(r);
-    else finish(r);
+    if (r.view.status === "flying") {
+      play("chip");
+      setRound(r);
+    } else finish(r);
   };
 
   // Voo: anima a curva e espera o fim no servidor.
@@ -274,6 +279,7 @@ export function CrashGame({
           <Button onClick={bet} disabled={pending || targetError} data-testid="crash-bet">
             {pending && betting ? "Decolando…" : "Apostar"}
           </Button>
+          <SoundToggle />
           <p
             id={`${id}-auto-hint`}
             className={cn("basis-full text-xs", targetError ? "text-down" : "text-fg-muted")}

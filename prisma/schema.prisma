@@ -541,6 +541,7 @@ enum CasinoGame {
   CRASH
   MINES
   SLOT
+  PLINKO
 }
 
 /// Par de sementes do sorteio verificável. Uma ativa por usuário (garantido no código, com a carteira travada).

@@ -8,6 +8,7 @@ import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { RadioChips } from "@/components/ui/radio-chips";
 import { formatCredits } from "@/lib/format";
+import { play } from "@/lib/sound";
 import { spinSlotAction, type SlotActionResult } from "@/server/casino/actions";
 import type { FairState } from "@/server/casino/casino";
 import {
@@ -23,6 +24,7 @@ import {
 } from "@/server/domain/casino/slot";
 import { FairPanel } from "./fair-panel";
 import { SessionClock } from "./session-clock";
+import { SoundToggle } from "./sound-toggle";
 
 const STAKES = ["100", "500", "1000", "5000", "10000"] as const;
 /** Altura de cada símbolo no rolo; o rolo mostra três (o do meio é a linha). */
@@ -96,9 +98,10 @@ export function SlotGame({
 
   const busy = pending || spin !== null;
 
-  const play = () => {
+  const spinReels = () => {
     if (busy) return;
     setMessage(null);
+    play("chip");
     startTransition(async () => {
       const r = await spinSlotAction({ requestId: crypto.randomUUID(), stakeCents: Number(stake) });
       if (!r.ok) {
@@ -118,6 +121,8 @@ export function SlotGame({
           nonce: r.nonce,
         });
         setFair((f) => ({ ...f, nonce: r.nonce + 1 }));
+        const m = r.outcome.line?.multiplier ?? 0;
+        play(m >= 40 ? "bigWin" : m > 1 ? "win" : m === 1 ? "gem" : "lose");
         // Saldo só depois dos rolos pararem: antes, o cabeçalho entregaria o resultado.
         router.refresh();
       };
@@ -129,6 +134,8 @@ export function SlotGame({
         frame.current = requestAnimationFrame(() => setSpin((s) => s && { ...s, go: true }));
       });
       timer.current = setTimeout(finish, REEL_MS[2] + 100);
+      // Um baque a cada rolo que para (os timers somem com a página: duram no máximo 2 s).
+      REEL_MS.forEach((ms, i) => setTimeout(() => play("stop", 1 + i * 0.12), ms - 60));
     });
   };
 
@@ -146,12 +153,23 @@ export function SlotGame({
           data-testid="slot-reels"
         >
           {[0, 1, 2].map((i) => (
-            <Reel key={i} index={i} stop={stops[i]!} spin={spin} />
+            <Reel
+              key={i}
+              index={i}
+              stop={stops[i]!}
+              spin={spin}
+              hit={!spin && !!result?.line && i < result.line.count}
+            />
           ))}
           {/* A linha que paga: faixa no meio, com marcadores nas pontas além da cor. */}
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-x-1 top-1/2 h-(--cell) -translate-y-1/2 rounded-md border-2 border-acid-ink"
+            className={cn(
+              "pointer-events-none absolute inset-x-1 top-1/2 h-(--cell) -translate-y-1/2 rounded-md border-2 border-acid-ink",
+              !spin &&
+                result?.line &&
+                "border-4 motion-safe:animate-pulse motion-safe:[animation-iteration-count:3]",
+            )}
             style={{ "--cell": CELL } as React.CSSProperties}
           />
         </div>
@@ -173,15 +191,12 @@ export function SlotGame({
             onChange={setStake}
             className="flex-wrap"
           />
-          <Button
-            size="lg"
-            className="self-start"
-            onClick={play}
-            disabled={busy}
-            data-testid="slot-spin"
-          >
-            {busy ? "Girando…" : "Girar"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button size="lg" onClick={spinReels} disabled={busy} data-testid="slot-spin">
+              {busy ? "Girando…" : "Girar"}
+            </Button>
+            <SoundToggle />
+          </div>
           <p role="alert" className="text-sm text-down empty:hidden" data-testid="slot-error">
             {message?.text}
             {message?.limit ? (
@@ -210,7 +225,17 @@ export function SlotGame({
 
 const mod = (n: number) => ((n % SLOT_STOPS) + SLOT_STOPS) % SLOT_STOPS;
 
-function Reel({ index, stop, spin }: { index: number; stop: number; spin: Spin | null }) {
+function Reel({
+  index,
+  stop,
+  spin,
+  hit,
+}: {
+  index: number;
+  stop: number;
+  spin: Spin | null;
+  hit: boolean;
+}) {
   // Parado: só o símbolo da linha e os vizinhos. Girando: a fita inteira, da parada antiga até a nova, algumas
   // voltas a mais em cada rolo, e o rolo sobe até a nova ficar no meio.
   const from = spin ? spin.from[index]! : stop;
@@ -231,20 +256,31 @@ function Reel({ index, stop, spin }: { index: number; stop: number; spin: Spin |
         }}
       >
         {cells.map((s, k) => (
-          <SymbolCell key={k} symbol={s} dim={!spin && k !== 1} />
+          <SymbolCell key={k} symbol={s} dim={!spin && k !== 1} hit={hit && k === 1} />
         ))}
       </div>
     </div>
   );
 }
 
-function SymbolCell({ symbol, dim }: { symbol: SlotSymbol; dim: boolean }) {
+function SymbolCell({ symbol, dim, hit }: { symbol: SlotSymbol; dim: boolean; hit: boolean }) {
   const { Icon, className } = ICON[symbol];
   return (
     <div
-      className={cn("flex h-(--cell) shrink-0 items-center justify-center", dim && "opacity-40")}
+      className={cn(
+        "flex h-(--cell) shrink-0 items-center justify-center",
+        dim && "opacity-40",
+        hit && "bg-acid-ink/15",
+      )}
     >
-      <Icon className={cn("size-10", className)} strokeWidth={1.75} />
+      <Icon
+        className={cn(
+          "size-10",
+          className,
+          hit && "motion-safe:animate-bounce motion-safe:[animation-iteration-count:3]",
+        )}
+        strokeWidth={1.75}
+      />
     </div>
   );
 }

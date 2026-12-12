@@ -7,6 +7,7 @@ import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { RadioChips } from "@/components/ui/radio-chips";
 import { formatCredits } from "@/lib/format";
+import { play } from "@/lib/sound";
 import {
   blackjackMoveAction,
   startBlackjackAction,
@@ -26,6 +27,7 @@ import {
 } from "@/server/domain/casino/blackjack";
 import { FairPanel } from "./fair-panel";
 import { SessionClock } from "./session-clock";
+import { SoundToggle } from "./sound-toggle";
 
 const STAKES = ["100", "500", "1000", "5000", "10000"] as const;
 
@@ -87,6 +89,19 @@ export function BlackjackGame({
     }
     setRound(r);
     setStarted((s) => s ?? new Date().toISOString());
+    if (r.view.done) {
+      const paid = r.view.payoutCents ?? 0;
+      const staked = r.view.hands.reduce((t, h) => t + h.stakeCents, 0);
+      play(
+        paid > staked
+          ? r.view.results?.includes("blackjack")
+            ? "bigWin"
+            : "win"
+          : paid > 0
+            ? "chip"
+            : "lose",
+      );
+    } else play("card");
     if (r.view.done) {
       setFair((f) => ({ ...f, nonce: Math.max(f.nonce, r.nonce + 1) }));
       // Saldo do cabeçalho só depois da mão acabar: antes, ele entregaria o resultado.
@@ -176,6 +191,7 @@ export function BlackjackGame({
           <Button onClick={deal} disabled={pending} data-testid="bj-deal">
             {pending ? "Embaralhando…" : view ? "Nova mão" : "Dar as cartas"}
           </Button>
+          <SoundToggle />
         </div>
       )}
 

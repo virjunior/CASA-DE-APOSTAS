@@ -8,6 +8,7 @@ import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { RadioChips } from "@/components/ui/radio-chips";
 import { formatCredits } from "@/lib/format";
+import { play } from "@/lib/sound";
 import { minesMoveAction, startMinesAction, type MinesActionResult } from "@/server/casino/actions";
 import type { FairState } from "@/server/casino/casino";
 import type { MinesMove, MinesRound } from "@/server/casino/mines";
@@ -15,6 +16,7 @@ import { formatX100 } from "@/server/domain/casino/crash";
 import { MINES_CELLS, minesPayoutCents, type MinesView } from "@/server/domain/casino/mines";
 import { FairPanel } from "./fair-panel";
 import { SessionClock } from "./session-clock";
+import { SoundToggle } from "./sound-toggle";
 
 const STAKES = ["100", "500", "1000", "5000", "10000"] as const;
 const COUNTS = ["1", "3", "5", "10", "20", "24"] as const;
@@ -70,6 +72,16 @@ export function MinesGame({
     }
     setRound(r);
     setStarted((s) => s ?? new Date().toISOString());
+    play(
+      r.view.status === "playing"
+        ? r.view.revealed.length
+          ? "gem"
+          : "chip"
+        : r.view.status === "cashed"
+          ? "win"
+          : "boom",
+      r.view.status === "playing" ? 1 + r.view.revealed.length * 0.04 : 1,
+    );
     if (r.view.status !== "playing") {
       setFair((f) => ({ ...f, nonce: Math.max(f.nonce, r.nonce + 1) }));
       router.refresh();
@@ -144,6 +156,7 @@ export function MinesGame({
               >
                 {pending && starting ? "Escondendo as minas…" : "Começar"}
               </Button>
+              <SoundToggle />
             </div>
           )}
           <p role="alert" className="text-sm text-down empty:hidden" data-testid="mines-error">

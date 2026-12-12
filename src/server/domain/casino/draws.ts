@@ -39,6 +39,16 @@ export function fairCrashPoint(
   return crashPointX100(fairFloats(serverSeed, clientSeed, nonce, 1)[0]!, edgeBps);
 }
 
+/** Plinko: o caminho da bola, um número por fileira; abaixo de 0,5 vai para a esquerda (0), senão direita (1). */
+export function plinkoPath(
+  serverSeed: string,
+  clientSeed: string,
+  nonce: number,
+  rows: number,
+): number[] {
+  return fairFloats(serverSeed, clientSeed, nonce, rows).map((f) => (f < 0.5 ? 0 : 1));
+}
+
 /** Caça-níquel: posição de parada de cada rolo, um número do HMAC por rolo, de 32. */
 export function slotStops(serverSeed: string, clientSeed: string, nonce: number): number[] {
   return fairFloats(serverSeed, clientSeed, nonce, SLOT_REELS).map((f) => fairInt(f, SLOT_STOPS));

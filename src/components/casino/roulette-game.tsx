@@ -7,6 +7,7 @@ import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { RadioChips } from "@/components/ui/radio-chips";
 import { formatCredits } from "@/lib/format";
+import { play } from "@/lib/sound";
 import { spinRouletteAction } from "@/server/casino/actions";
 import type { FairState } from "@/server/casino/casino";
 import {
@@ -21,6 +22,7 @@ import {
 import { FairPanel } from "./fair-panel";
 import { RouletteWheel, wheelAngle } from "./roulette-wheel";
 import { SessionClock } from "./session-clock";
+import { SoundToggle } from "./sound-toggle";
 
 const CHIP_VALUES = ["100", "500", "1000", "5000", "10000"] as const;
 const SPIN_MS = 3000;
@@ -70,6 +72,7 @@ export function RouletteGame({
         : [...cur, { bet, stakeCents: value }];
     });
     setMessage(null);
+    play("chip");
   };
 
   const spin = () => {
@@ -99,6 +102,7 @@ export function RouletteGame({
         return base - 5 * 360 + (((target % 360) + 360) % 360) - 360;
       });
       setSpinning(true);
+      play("tick");
       setResult(null);
       setStarted((s) => s ?? new Date().toISOString());
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -111,6 +115,7 @@ export function RouletteGame({
             payoutCents: r.payoutCents,
             nonce: r.nonce,
           });
+          play(r.payoutCents > r.stakeCents ? "win" : r.payoutCents > 0 ? "stop" : "lose");
           setRecent((list) => [pocket, ...list].slice(0, 12));
           setFair((f) => ({ ...f, nonce: r.nonce + 1 }));
           router.refresh();
@@ -186,6 +191,7 @@ export function RouletteGame({
         >
           Limpar mesa
         </Button>
+        <SoundToggle />
       </div>
       <p role="alert" className="text-sm text-down empty:hidden" data-testid="spin-error">
         {message?.text}

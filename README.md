@@ -24,7 +24,7 @@ Ela começa com 1.000 créditos.
 - **Ao vivo:** placar, relógio e odds que se mexem em tempo real (SSE). A odd mostra seta além da cor quando muda.
 - **Bilhete:** simples, múltipla e sistema; regra para odd que muda e cash out parcial ou total.
 - **Turfe:** páreos animados, com vencedor, placê, exata e trifeta.
-- **Cassino:** roleta, blackjack, crash, mines e caça-níquel.
+- **Cassino:** plinko, caça-níquel, crash, mines, roleta e blackjack, com som próprio (dá para desligar).
   - Todo sorteio é feito no servidor e pode ser conferido depois (_provably fair_: sementes com hash publicado antes).
   - Usa a mesma carteira do esporte.
 - **Jogo responsável:**
@@ -105,7 +105,7 @@ Decisões que moldam o resto (todas em [docs/DECISOES.md](docs/DECISOES.md)):
 | Interface | Tailwind CSS 4, componentes Radix/shadcn customizados, Motion; GSAP, Lenis e R3F só na landing |
 | Dados     | PostgreSQL, Prisma 7, Zod, TanStack Query                                                      |
 | Login     | Better Auth (e-mail e senha, confirmação de +18, limite de tentativas)                         |
-| Testes    | Vitest (375 testes de domínio e banco), Playwright (116 E2E em desktop e celular, com axe)     |
+| Testes    | Vitest (394 testes de domínio e banco), Playwright (118 E2E em desktop e celular, com axe)     |
 | Deploy    | Vercel Hobby e Neon Free: custo zero                                                           |
 
 Acessibilidade fica no nível AA:
