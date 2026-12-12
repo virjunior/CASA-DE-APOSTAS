@@ -62,3 +62,5 @@ Primeira vez: `cp .env.example .env` → `pnpm install` → `pnpm db:up` → `pn
 - **`sr-only` dentro de faixa rolável:** é `absolute`; sem `relative` no contêiner `overflow-x-auto`, escapa e alarga a página no celular (deslocava o botão fixo do bilhete). Teste "nenhuma página rola para o lado" no catalog.spec.
 - **Build da Vercel reaproveita o `node_modules` do cache** e pula o `postinstall`: por isso o `build` roda `prisma generate` e `fetch-fonts` antes do `next build`.
 - **Migração no Neon é manual:** o build não roda `migrate`. O `DATABASE_URL` é sensível na Vercel (o `env pull` devolve vazio); pegar no painel do Neon, nunca gravar em arquivo. Comandos no checklist da Fase 17 do PLANO.md.
+- **Lighthouse neste PC:** o Kaspersky tira a compressão do HTML até em `localhost` e injeta script; usar
+  `--blocked-url-patterns="*kaspersky-labs.com*"` e tratar FCP/LCP do celular como pessimistas (D36). Número limpo: PageSpeed Insights.

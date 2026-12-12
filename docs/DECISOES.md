@@ -457,3 +457,25 @@ ficava sem jogo. Agora o cron diário (`/api/cron/sync`) e o `pnpm db:roll` cham
 - Competição de provider (fora da grade) não rola. Margem lida do `Setting`, com o padrão do seed se faltar.
 - Efeito colateral aceito: as ligas ganham jogos fora das rodadas do turno, então "jogos disputados" fica desigual
   entre os times. Para uma demo, vale mais nunca faltar jogo.
+
+## D36 — Lighthouse da página do esporte (12/12/2026)
+
+Medido em `/esportes/futebol` (Lighthouse 12; celular e desktop) no site publicado e no build local com o catálogo
+rolante:
+
+| | Desempenho | Acessib. | Boas práticas | SEO | Elementos |
+|---|---|---|---|---|---|
+| Publicado, desktop | 97 | 100 | 100 | 90 | 1.740 |
+| Publicado, celular | 70 | 100 | 100 | 90 | 1.733 |
+| Local com catálogo rolante, antes | 65 | 100 | 100 | 90 | 2.535 |
+| Local, lista em 30 | 72 | 100 | 100 | 90 | 1.538 |
+
+- **Corrigido:** a lista "Próximos" da página do esporte caiu de 60 para 30 jogos, com aviso que leva às
+  competições (lá a lista é completa). HTML de 435 para 274 KB descomprimidos.
+- **Não é do site:** o Kaspersky deste PC intercepta o HTTPS e entrega o HTML **sem compressão** ao Chrome, até em
+  `localhost` (o `curl` recebe brotli de 26 KB da Vercel). Isso infla FCP/LCP do celular; o número real é melhor,
+  falta medir fora deste PC (PageSpeed Insights estourou a cota anônima do dia). Bloquear `*kaspersky-labs.com*`
+  tira o script dele, mas não devolve a compressão.
+- **SEO 90 não é defeito:** com `generateMetadata` assíncrono o Next 16 manda `<title>`/description por streaming no
+  `<body>`; o Lighthouse 12 não se anuncia como robô e só procura no `<head>`. Robôs de HTML (Bing, redes sociais)
+  recebem no `<head>` (`htmlLimitedBots`); o Googlebot roda JS.

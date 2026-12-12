@@ -45,7 +45,7 @@ async function SportContent({ slug }: { slug: string }) {
   if (!sport) notFound();
   const [live, upcoming] = await Promise.all([
     listLive(v.now, { sportSlug: slug }),
-    listUpcoming(v.now, { sportSlug: slug, take: 60 }),
+    listUpcoming(v.now, { sportSlug: slug, take: UPCOMING_TAKE }),
   ]);
   const isRace = sport.kind === "RACING";
   const featured = isRace ? [] : pickFeatured([...live, ...upcoming], 6);
@@ -107,7 +107,21 @@ async function SportContent({ slug }: { slug: string }) {
         }
         upcoming={
           upcoming.length ? (
-            <EventsByDay events={upcoming} now={v.now} favorites={v.favorites} showCompetition />
+            <>
+              <EventsByDay events={upcoming} now={v.now} favorites={v.favorites} showCompetition />
+              {upcoming.length === UPCOMING_TAKE ? (
+                <p className="text-sm text-fg-muted">
+                  Estes são os {UPCOMING_TAKE} próximos.{" "}
+                  <a
+                    href="#comps"
+                    className="rounded-sm text-fg underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  >
+                    Escolha {isRace ? "um hipódromo" : "uma competição"}
+                  </a>{" "}
+                  para ver o calendário inteiro.
+                </p>
+              ) : null}
+            </>
           ) : (
             <EmptyState title="Calendário vazio">
               Nada marcado por enquanto. Volte mais tarde.
@@ -118,6 +132,9 @@ async function SportContent({ slug }: { slug: string }) {
     </>
   );
 }
+
+/** Teto da lista do esporte: com 60, a página passava de 2.500 elementos no celular (Lighthouse, D36). */
+const UPCOMING_TAKE = 30;
 
 const regionNames = new Intl.DisplayNames(["pt-BR"], { type: "region" });
 function countryName(code: string) {

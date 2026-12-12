@@ -267,6 +267,7 @@ seleção; confirmação do cash out total sumindo com o cartão), corrigidos. L
 **Catálogo rolante** (D35): `pnpm db:roll` e o cron diário; unit 339 e E2E 106 verdes.
 
 Falta:
-- Lighthouse. Começar por `/esportes/futebol`: 385 KB de HTML e ~0,55 s de CPU por render (D29).
+- Lighthouse: `/esportes/futebol` feito (D36: desktop 97, a11y/boas práticas 100, lista em 30). Falta medir o
+  celular fora do Kaspersky (PageSpeed Insights) e passar nas outras telas (evento, apostas, cassino).
 - Checagem de +18 no cadastro pelo Google (`pnpm audit` já feito, limpo).
 - Conferir as telas no navegador.
