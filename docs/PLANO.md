@@ -253,7 +253,8 @@ o `.gitignore`).
 - [x] Aviso "só créditos fictícios" visível em toda tela; nenhum caminho de compra de crédito ou troca por prêmio
   (fora da Lei 14.790/2023 por não ter dinheiro real).
 - [x] Repositório pronto para ficar público: histórico sem segredo, `LICENSE` com todos os direitos reservados.
-- [ ] Catálogo rolante: sem ele os jogos do seed envelhecem em poucos dias (item da fase 16).
+- [x] Catálogo rolante (D35): o cron diário cria 7 dias à frente e limpa o antigo sem aposta. Em produção começa
+  no primeiro cron depois do deploy.
 
 ## Fase 16: onde parou (12/12/2026)
 
@@ -263,9 +264,9 @@ de saldo (D28, `722ca2d`), acessibilidade e limite de sessão por atividade (D29
 atendendo uma conexão por vez. Com a suíte 4× mais rápida apareceram 2 bugs reais (foco do bilhete ao remover a última
 seleção; confirmação do cash out total sumindo com o cartão), corrigidos. Lint, typecheck, unit (328) e E2E (106 ok,
 2 pulados) verdes 3 vezes seguidas.
+**Catálogo rolante** (D35): `pnpm db:roll` e o cron diário; unit 339 e E2E 106 verdes.
 
 Falta:
 - Lighthouse. Começar por `/esportes/futebol`: 385 KB de HTML e ~0,55 s de CPU por render (D29).
-- Catálogo rolante para o banco de dev não envelhecer.
 - Checagem de +18 no cadastro pelo Google (`pnpm audit` já feito, limpo).
 - Conferir as telas no navegador.

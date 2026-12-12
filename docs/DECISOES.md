@@ -439,3 +439,21 @@ por minutos. Era a causa dos erros "08P01" pendentes da fase 16 e do pool de 1 c
   streaming acabar; todos os specs importam o `test` de lá. Também: `<title>` chega depois (axe espera por ele),
   `openSlip` único em `helpers.ts` espera o bilhete aparecer, e o ao vivo usa IP próprio (limite de 30 conexões SSE
   por minuto por IP em produção).
+
+## D35 — Catálogo rolante (12/12/2026)
+
+O seed monta o catálogo em volta do "agora" e não pode rodar de novo com aposta gravada: em poucos dias o site
+ficava sem jogo. Agora o cron diário (`/api/cron/sync`) e o `pnpm db:roll` chamam `rollCatalog`:
+
+- **Grade por (competição, dia local de Brasília)**, pura em `src/server/seed/roll.ts`: mesmos participantes e
+  mercados do seed, horários fixos por competição (MMA só aos sábados, turfe 6 páreos por hipódromo). Ids fixos
+  (`r20261214_co_futebol_liga-a_0`, `…_m3`, `…_s1`): rodar de novo não duplica. Dia que já tem jogo da competição
+  é pulado; horário que já passou não é criado. Resultado sai da `simSeed`, como em todo jogo fictício (D04).
+- **Horizonte de 7 dias**: o cron da Vercel Hobby roda 1×/dia, então sempre há uma semana à frente.
+- **Limpeza do que passou de 14 dias sem aposta** (Neon grátis tem 0,5 GB): partida perde os mercados, mas fica com
+  o placar, porque a tabela, a forma e o confronto direto são calculados dos jogos encerrados (`catalog/stats.ts`).
+  A primeira versão apagava o evento inteiro e encolheria a tabela — pego antes do commit. Páreo sai inteiro.
+  Evento com aposta fica intacto; o `BetLeg` sem cascata trava o apagamento de qualquer jeito.
+- Competição de provider (fora da grade) não rola. Margem lida do `Setting`, com o padrão do seed se faltar.
+- Efeito colateral aceito: as ligas ganham jogos fora das rodadas do turno, então "jogos disputados" fica desigual
+  entre os times. Para uma demo, vale mais nunca faltar jogo.
