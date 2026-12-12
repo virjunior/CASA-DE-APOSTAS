@@ -385,3 +385,22 @@ Saiu da revisão de acessibilidade e da revisão de lógica da fase 16.
   vezes", WCAG 2.5.3), e o selo com o valor da ficha fica fora do botão (dentro, o axe o conta como texto
   visível). A roda é decorativa (`aria-hidden`); o resultado sai numa região `role=status`. As coordenadas do SVG
   são arredondadas em 2 casas: Node e navegador divergiam no último dígito do seno (erro de hidratação).
+
+## D32 — Blackjack (fase 16c): rodada aberta no banco e baralho infinito (12/12/2026)
+
+- **Regra da mesa:** baralho infinito (cada carta é `fairInt(float[índice], 52)`, na ordem jogador, banca,
+  jogador, banca fechada, depois na ordem pedida); a banca confere o blackjack antes (qualquer blackjack encerra);
+  blackjack paga 3:2; banca para em todo 17; dobrar com as duas primeiras (também após dividir); dividir uma vez,
+  par de mesmo valor; ases divididos levam uma carta; sem seguro e sem desistência. Baralho infinito dispensa
+  guardar o sapato e deixa cada carta conferível sozinha.
+- **RTP medido, não copiado:** 99,53% em 4 milhões de mãos com a estratégia básica (simulação no Vitest; o teste
+  roda 400 mil, faixa 98,6–100,2%). Constante `BLACKJACK_RTP_BPS = 9950`.
+- **Rodada aberta:** `CasinoRound.open` + `settledAt`; o estado inteiro (com a carta fechada) fica em `outcome` e
+  só sai do servidor por `viewOf`, que esconde a carta virada até o fim. Uma rodada aberta por jogo; ela barra
+  nova mão e troca de semente (`OPEN_ROUND`). A página retoma a mão aberta.
+- **Cada ação é uma transação com a carteira travada:** dobrar e dividir lançam outro `STAKE` e passam pelo guarda
+  do jogo responsável com o valor extra. `step` (ações já vistas pela tela) torna a ação idempotente: clique
+  duplo ou outra aba devolvem o estado atual sem mexer em nada.
+- **Cartas com face branca nos dois temas** (borda `neutral-500`, 3:1 no branco), naipe vermelho em `red-700`
+  (texto AA no branco); cada carta é `role=img` com o nome em português ("Ás de ouros").
+

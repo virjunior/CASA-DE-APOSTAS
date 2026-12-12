@@ -47,3 +47,47 @@ test.describe("cassino", () => {
     await expect(page.getByText("Aposta no cassino").first()).toBeVisible();
   });
 });
+
+test.describe("blackjack", () => {
+  test("joga uma mão até o fim, mexe no saldo e esconde a carta da banca", async ({ page }) => {
+    test.slow();
+    await signUp(page, "blackjack");
+    await page.goto("/cassino");
+    await page.getByRole("link", { name: /Blackjack/ }).click();
+    await expect(page).toHaveURL(/\/cassino\/blackjack$/);
+
+    await page.getByRole("radio", { name: "10,00", exact: true }).click();
+    await page.getByTestId("bj-deal").click();
+    const status = page.getByTestId("bj-status");
+    await expect(status).toContainText(/Você tem|Blackjack|Empate|Perdeu|Ganhou/, {
+      timeout: 20_000,
+    });
+
+    if (await page.getByTestId("bj-stand").isVisible()) {
+      await expect(page.getByRole("img", { name: "Carta virada da banca" })).toBeVisible();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      await expectNoAxeViolations(page);
+      // A mão aberta continua depois de recarregar.
+      await page.reload();
+      await page.getByTestId("bj-stand").click();
+    }
+
+    await expect(page.getByTestId("bj-outcome")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("img", { name: "Carta virada da banca" })).toHaveCount(0);
+    await expect(page.getByTestId("balance")).toHaveText(
+      /^(990,00|1\.000,00|1\.010,00|1\.015,00) créditos$/,
+      { timeout: 20_000 },
+    );
+    await expect(page.getByTestId("bj-deal")).toHaveText("Nova mão");
+    // Fim da mão: a fileira de apostas e o botão também cabem no celular.
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+    await expectNoAxeViolations(page);
+  });
+});

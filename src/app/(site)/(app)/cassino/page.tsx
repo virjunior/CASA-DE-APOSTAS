@@ -10,7 +10,11 @@ const GAMES = [
     text: "Um zero só, com a chance de cada aposta à mostra.",
     href: "/cassino/roleta",
   },
-  { name: "Blackjack", text: "Pedir, parar ou dobrar, com as regras da mesa na tela." },
+  {
+    name: "Blackjack",
+    text: "Pedir, parar, dobrar ou dividir, com as regras da mesa na tela.",
+    href: "/cassino/blackjack",
+  },
   { name: "Crash", text: "O multiplicador sobe ao vivo; saia antes de ele cair." },
   { name: "Mines", text: "Abra casas na grade; a odd cresce a cada acerto." },
 ];

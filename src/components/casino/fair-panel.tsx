@@ -42,7 +42,9 @@ export function FairPanel({
         setError(
           r.code === "RATE"
             ? "Muitas trocas seguidas. Espere um minuto."
-            : "Não deu para trocar agora.",
+            : r.code === "OPEN_ROUND"
+              ? "Termine a rodada em jogo antes de trocar: a semente revelada mostraria as próximas cartas."
+              : "Não deu para trocar agora.",
         );
     });
   };

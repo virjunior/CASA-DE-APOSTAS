@@ -575,11 +575,16 @@ model CasinoRound {
   bet             Json
   outcome         Json
   clientRequestId String
+  /// Rodada de várias etapas (blackjack, mines) ainda em jogo: estado em `outcome`, prêmio ainda não pago.
+  open            Boolean    @default(false)
   createdAt       DateTime   @default(now())
+  /// Quando a rodada acabou (instantânea: igual a `createdAt`). Para o GGR e o RTP do admin.
+  settledAt       DateTime?
 
   @@unique([userId, clientRequestId])
   @@unique([seedId, nonce])
   @@index([userId, createdAt])
+  @@index([userId, open])
   @@index([game, createdAt])
 }
 

@@ -57,15 +57,22 @@ export async function getFairState(db: PrismaClient, userId: string): Promise<Fa
   };
 }
 
-/** Troca o par: revela a semente do servidor que estava em uso e abre outra, com a semente nova do jogador. */
+export type RotateResult = { ok: true; state: FairState } | { ok: false; code: "OPEN_ROUND" };
+
+/**
+ * Troca o par: revela a semente do servidor que estava em uso e abre outra, com a semente nova do jogador.
+ * Recusa com rodada em jogo: revelar a semente no meio da mão entregaria as próximas cartas.
+ */
 export async function rotateSeed(
   db: PrismaClient,
   userId: string,
   clientSeed: string,
   now: Date,
-): Promise<FairState> {
-  await db.$transaction(async (tx) => {
+): Promise<RotateResult> {
+  const rotated = await db.$transaction(async (tx) => {
     await lockWallet(tx, userId);
+    if (await tx.casinoRound.findFirst({ where: { userId, open: true }, select: { id: true } }))
+      return false;
     await tx.casinoSeed.updateMany({
       where: { userId, active: true },
       data: { active: false, revealedAt: now },
@@ -74,8 +81,10 @@ export async function rotateSeed(
     await tx.casinoSeed.create({
       data: { userId, serverSeed, serverSeedHash: hashSeed(serverSeed), clientSeed },
     });
+    return true;
   });
-  return getFairState(db, userId);
+  if (!rotated) return { ok: false, code: "OPEN_ROUND" };
+  return { ok: true, state: await getFairState(db, userId) };
 }
 
 export type RoundResult<O> =
@@ -91,6 +100,7 @@ export type RoundResult<O> =
       clientSeed: string;
     }
   | { ok: false; code: "INSUFFICIENT_FUNDS" }
+  | { ok: false; code: "OPEN_ROUND" }
   | { ok: false; code: "LIMIT"; block: GuardBlock };
 
 class Abort extends Error {
@@ -100,14 +110,17 @@ class Abort extends Error {
 }
 
 /**
- * Rodada instantânea (roleta e afins): trava a carteira, confere o jogo responsável, pega o próximo nonce,
- * sorteia, grava a rodada, debita a aposta e credita o prêmio. Repetir o mesmo `requestId` devolve a mesma rodada.
+ * Abre uma rodada: trava a carteira, confere o jogo responsável, pega o próximo nonce, sorteia, grava a rodada,
+ * debita a aposta e credita o prêmio. Repetir o mesmo `requestId` devolve a mesma rodada.
+ *
+ * Roleta: `resolve` já traz o prêmio. Blackjack: pode devolver `open: true` (prêmio 0, estado em `outcome`), e as
+ * ações seguintes continuam a rodada. Só uma rodada aberta por jogo: com outra em jogo, devolve `OPEN_ROUND`.
  */
 export async function playInstant<B extends Prisma.InputJsonValue, O extends Prisma.InputJsonValue>(
   db: PrismaClient,
   userId: string,
   input: { game: CasinoGame; requestId: string; stakeCents: number; bet: B },
-  resolve: (seed: SeedPair) => { payoutCents: number; outcome: O },
+  resolve: (seed: SeedPair) => { payoutCents: number; outcome: O; open?: boolean },
   now: Date,
   guard?: BetGuard,
 ): Promise<RoundResult<O>> {
@@ -121,11 +134,20 @@ export async function playInstant<B extends Prisma.InputJsonValue, O extends Pri
         if (!walletId) throw new Abort({ ok: false, code: "INSUFFICIENT_FUNDS" });
         const block = guard ? await guard(tx, userId, input.stakeCents, now) : null;
         if (block) throw new Abort({ ok: false, code: "LIMIT", block });
+        const pending = await tx.casinoRound.findFirst({
+          where: { userId, game: input.game, open: true },
+          select: { id: true },
+        });
+        if (pending) throw new Abort({ ok: false, code: "OPEN_ROUND" });
 
         const seed = await activeSeed(tx, userId);
         const nonce = seed.nonce;
         await tx.casinoSeed.update({ where: { id: seed.id }, data: { nonce: nonce + 1 } });
-        const { payoutCents, outcome } = resolve({
+        const {
+          payoutCents,
+          outcome,
+          open = false,
+        } = resolve({
           serverSeed: seed.serverSeed,
           clientSeed: seed.clientSeed,
           nonce,
@@ -143,6 +165,8 @@ export async function playInstant<B extends Prisma.InputJsonValue, O extends Pri
             outcome,
             clientRequestId: input.requestId,
             createdAt: now,
+            open,
+            settledAt: open ? null : now,
           },
         });
         let entry = await postEntry(tx, {

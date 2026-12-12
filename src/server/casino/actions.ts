@@ -9,6 +9,7 @@ import { MAX_ROULETTE_CHIPS } from "@/server/domain/casino/roulette";
 import type { Block } from "@/server/domain/responsible/limits";
 import { notifyBlock, responsibleGuard } from "@/server/responsible/responsible";
 import { hit, RULES } from "@/server/security/rate-limit";
+import { blackjackAction, startBlackjack, type BjResult } from "./blackjack";
 import { rotateSeed, type FairState } from "./casino";
 import { spinRoulette, type SpinResult } from "./roulette";
 
@@ -53,7 +54,7 @@ export async function spinRouletteAction(raw: unknown): Promise<SpinActionResult
 const seedSchema = z.object({ clientSeed: z.string().regex(CLIENT_SEED_RE) });
 
 export type RotateSeedResult =
-  { ok: true; state: FairState } | { ok: false; code: "AUTH" | "INVALID" | "RATE" };
+  { ok: true; state: FairState } | { ok: false; code: "AUTH" | "INVALID" | "RATE" | "OPEN_ROUND" };
 
 export async function rotateSeedAction(raw: unknown): Promise<RotateSeedResult> {
   const parsed = seedSchema.safeParse(raw);
@@ -62,6 +63,48 @@ export async function rotateSeedAction(raw: unknown): Promise<RotateSeedResult> 
   if (!session) return { ok: false, code: "AUTH" };
   if (!(await hit(prisma, `casino-seed:${session.user.id}`, RULES.casinoSeed)))
     return { ok: false, code: "RATE" };
-  const state = await rotateSeed(prisma, session.user.id, parsed.data.clientSeed, new Date());
-  return { ok: true, state };
+  return rotateSeed(prisma, session.user.id, parsed.data.clientSeed, new Date());
+}
+
+const startSchema = z.object({ requestId: z.string().uuid(), stakeCents: cents });
+
+export type BlackjackActionResult = BjResult | { ok: false; code: "AUTH" | "RATE" };
+
+async function guarded(
+  run: (userId: string, now: Date) => Promise<BjResult>,
+): Promise<BlackjackActionResult> {
+  const session = await getSession();
+  if (!session) return { ok: false, code: "AUTH" };
+  if (!(await hit(prisma, `casino:${session.user.id}`, RULES.casino)))
+    return { ok: false, code: "RATE" };
+  const now = new Date();
+  const result = await run(session.user.id, now);
+  // Como na roleta: sem refresh no meio da mão; a tela atualiza o saldo quando a rodada acaba.
+  if (!result.ok && result.code === "LIMIT") {
+    await notifyBlock(prisma, session.user.id, result.block as Block, now);
+    refresh();
+  }
+  return result;
+}
+
+export async function startBlackjackAction(raw: unknown): Promise<BlackjackActionResult> {
+  const parsed = startSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, code: "INVALID", message: "Aposta inválida." };
+  return guarded((userId, now) =>
+    startBlackjack(prisma, userId, parsed.data, now, responsibleGuard()),
+  );
+}
+
+const moveSchema = z.object({
+  roundId: z.string().min(1).max(64),
+  action: z.enum(["hit", "stand", "double", "split"]),
+  step: z.number().int().min(0).max(100),
+});
+
+export async function blackjackMoveAction(raw: unknown): Promise<BlackjackActionResult> {
+  const parsed = moveSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, code: "INVALID", message: "Jogada inválida." };
+  return guarded((userId, now) =>
+    blackjackAction(prisma, userId, parsed.data, now, responsibleGuard()),
+  );
 }

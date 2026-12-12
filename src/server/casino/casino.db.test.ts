@@ -86,7 +86,9 @@ describe.skipIf(!hasDb)("cassino (banco)", () => {
       spins.push(s);
     }
 
-    const next = await casino.rotateSeed(prisma, userId, "minha-sorte", new Date());
+    const rotated = await casino.rotateSeed(prisma, userId, "minha-sorte", new Date());
+    if (!rotated.ok) throw new Error(rotated.code);
+    const next = rotated.state;
     expect(next.clientSeed).toBe("minha-sorte");
     expect(next.nonce).toBe(0);
     expect(next.serverSeedHash).not.toBe(first.serverSeedHash);
