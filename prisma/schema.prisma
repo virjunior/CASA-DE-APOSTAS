@@ -516,6 +516,9 @@ model ResponsibleSettings {
   stakeLimitCents   Int?
   sessionLimitMin   Int?
   selfExcludedUntil DateTime?
+  /// Limites que afrouxam esperam 24 h: o que vai valer e a partir de quando.
+  pendingLimits     Json?
+  pendingFrom       DateTime?
   updatedAt         DateTime  @updatedAt
 }
 

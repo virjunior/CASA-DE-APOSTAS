@@ -103,6 +103,18 @@ export function formatKickoff(d: Date, now: Date): string {
   return `${formatDayLabel(d, now)} ${formatTime(d)}`;
 }
 
+const fullDateFmt = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: TIME_ZONE,
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+
+/** "09/06/2027 20:00": data com ano, para prazos longos. */
+export function formatDateTime(d: Date): string {
+  return `${fullDateFmt.format(d)} ${formatTime(d)}`;
+}
+
 /** Valor digitado → centavos: "10", "10,5", "1.234,56". Null se não for um valor válido. */
 export function parseCredits(text: string): number | null {
   const t = text.trim().replace(/\s/g, "");

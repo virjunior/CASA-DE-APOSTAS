@@ -41,6 +41,7 @@ export type PlaceResult =
   | { ok: false; code: "CLOSED"; selectionIds: string[] }
   | { ok: false; code: "INSUFFICIENT_FUNDS" | "BLOCKED" }
   | { ok: false; code: "BUILDER"; message: string }
+  | { ok: false; code: "LIMIT"; block: GuardBlock }
   | { ok: false; code: SlipError["code"]; message: string };
 
 /** Erro que aborta a transação levando uma resposta pronta. */
@@ -50,8 +51,16 @@ class Abort extends Error {
   }
 }
 
-/** Gancho de jogo responsável (fase 12): lança Abort se o usuário não pode apostar este valor agora. */
-export type BetGuard = (tx: Tx, userId: string, stakeCents: number, now: Date) => Promise<void>;
+/** Motivo de bloqueio do jogo responsável (código e texto pronto para a tela). */
+export type GuardBlock = { code: string; message: string };
+
+/** Gancho de jogo responsável (fase 12): devolve o bloqueio se o usuário não pode apostar este valor agora. */
+export type BetGuard = (
+  tx: Tx,
+  userId: string,
+  stakeCents: number,
+  now: Date,
+) => Promise<GuardBlock | null>;
 
 export async function placeBets(
   db: PrismaClient,
@@ -167,7 +176,8 @@ export async function placeBets(
         }
 
         const total = drafts.reduce((a, d) => a + d.quote.stakeCents, 0);
-        await guard?.(tx, userId, total, now);
+        const block = guard ? await guard(tx, userId, total, now) : null;
+        if (block) throw new Abort({ ok: false, code: "LIMIT", block });
 
         const wallet = await tx.wallet.findUnique({ where: { userId }, select: { id: true } });
         if (!wallet) throw new Abort({ ok: false, code: "INSUFFICIENT_FUNDS" });

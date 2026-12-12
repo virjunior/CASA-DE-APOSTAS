@@ -1,3 +1,4 @@
+import { Bell } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -10,6 +11,7 @@ import { formatCredits } from "@/lib/format";
 import { prisma } from "@/server/db/prisma";
 import { getSession } from "@/server/auth/session";
 import { settleDue } from "@/server/betting/settle";
+import { unreadCount } from "@/server/notifications/notifications";
 import { getBalanceCents } from "@/server/wallet/wallet";
 import { MainNav } from "./main-nav";
 
@@ -53,9 +55,30 @@ async function AccountArea() {
   await settleDue(prisma, new Date(), { userId: session.user.id }).catch((e: unknown) =>
     console.error("[liquidação]", e),
   );
-  const balance = await getBalanceCents(prisma, session.user.id);
+  const [balance, unread] = await Promise.all([
+    getBalanceCents(prisma, session.user.id),
+    unreadCount(prisma, session.user.id),
+  ]);
   return (
     <div className="flex items-center gap-3">
+      <Link
+        href="/notificacoes"
+        aria-label={
+          unread ? `Notificações, ${unread} não ${unread === 1 ? "lida" : "lidas"}` : "Notificações"
+        }
+        className="relative flex size-11 items-center justify-center rounded-md hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        data-testid="notification-bell"
+      >
+        <Bell aria-hidden className="size-5" />
+        {unread ? (
+          <span
+            aria-hidden
+            className="absolute top-1 right-1 flex min-w-4.5 items-center justify-center rounded-full bg-primary px-1 tabular font-mono text-[11px] leading-4.5 font-semibold text-primary-foreground"
+          >
+            {unread > 9 ? "9+" : unread}
+          </span>
+        ) : null}
+      </Link>
       <Link
         href="/extrato"
         className="flex flex-col items-end rounded-sm leading-tight hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"

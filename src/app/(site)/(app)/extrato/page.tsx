@@ -10,12 +10,14 @@ import { FilterChips, pickLimit, pickParam } from "@/components/history/filter-c
 import { SignInNeeded } from "@/components/history/sign-in-needed";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DepositDemo } from "@/components/wallet/deposit-demo";
 import type { LedgerType } from "@/generated/prisma/client";
 import { formatCredits, formatKickoff } from "@/lib/format";
 import { getSession } from "@/server/auth/session";
 import { LEDGER_FILTERS, listLedger, PERIOD_FILTERS } from "@/server/betting/history";
 import { settleDue } from "@/server/betting/settle";
 import { prisma } from "@/server/db/prisma";
+import { DEPOSIT_OPTIONS_CENTS } from "@/server/responsible/responsible";
 import { getBalanceCents } from "@/server/wallet/wallet";
 
 export const metadata: Metadata = { title: "Extrato | PULSO" };
@@ -92,6 +94,7 @@ async function LedgerContent({
         <span className="tabular font-mono text-2xl font-semibold">{formatCredits(balance)}</span>
         <span className="text-sm text-fg-muted">créditos</span>
       </p>
+      <DepositDemo options={DEPOSIT_OPTIONS_CENTS} />
       <div className="flex flex-col gap-2">
         <FilterChips
           {...common}
@@ -123,7 +126,9 @@ async function LedgerContent({
                   data-testid="ledger-entry"
                 >
                   <div className="min-w-0">
-                    <p className="font-medium">{TYPE_LABEL[e.type]}</p>
+                    <p className="font-medium">
+                      {e.refType === "DemoDeposit" ? "Créditos adicionados" : TYPE_LABEL[e.type]}
+                    </p>
                     <p className="text-xs text-fg-muted">
                       <time dateTime={e.createdAt.toISOString()}>
                         {formatKickoff(e.createdAt, now)}

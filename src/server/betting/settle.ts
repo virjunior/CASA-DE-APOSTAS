@@ -17,6 +17,8 @@ import { isRealEvent, timelineFor, type LiveEventLike } from "@/server/live/live
 import { finalOutcome, type Outcome } from "@/server/domain/events/outcome";
 import { eventStatusAt, type SportSlug } from "@/server/domain/events/status";
 import { runnerRating } from "@/server/domain/odds/markets";
+import { formatCredits } from "@/lib/format";
+import { notify, type NotificationInput } from "@/server/notifications/notifications";
 import { postEntry } from "@/server/wallet/wallet";
 
 const TX = { maxWait: 15_000, timeout: 15_000 };
@@ -158,12 +160,29 @@ export async function settleDue(
           refId: bet.id,
         });
       }
+      await notify(tx, bet.userId, settledNotice(settlement.status, settlement.returnCents));
       return true;
     }, TX);
     if (done) settledBets++;
   }
 
   return { events: settledEvents, bets: settledBets };
+}
+
+function settledNotice(status: string, returnCents: number): NotificationInput {
+  const amount = `${formatCredits(returnCents)} créditos`;
+  const base = { type: "BET_SETTLED" as const, href: "/apostas?situacao=resolvidas" };
+  if (status === "WON") return { ...base, title: "Aposta ganha", body: `Você recebeu ${amount}.` };
+  if (status === "VOID")
+    return { ...base, title: "Aposta anulada", body: `O valor voltou para o saldo: ${amount}.` };
+  return {
+    ...base,
+    title: "Aposta perdida",
+    body:
+      returnCents > 0
+        ? `Parte das combinações acertou: você recebeu ${amount}.`
+        : "Não foi desta vez.",
+  };
 }
 
 type EventForOutcome = {

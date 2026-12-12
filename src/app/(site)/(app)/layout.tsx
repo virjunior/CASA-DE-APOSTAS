@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { SlipPanelMount, SlipSheetMount } from "@/components/bet/slip-mount";
 import { SportsNav, SportsNavSkeleton } from "@/components/catalog/sports-nav";
 import { TabBar } from "@/components/site/main-nav";
+import { ExclusionGate } from "@/components/site/exclusion-gate";
 import { ProviderRefresh } from "@/components/site/provider-refresh";
 
 /**
@@ -32,6 +33,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <TabBar />
       <Suspense fallback={null}>
         <ProviderRefresh />
+      </Suspense>
+      <Suspense fallback={null}>
+        <ExclusionGate />
       </Suspense>
     </div>
   );

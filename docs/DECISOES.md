@@ -198,3 +198,19 @@ escada (passo 0,01 até 10, depois 0,05, 0,5, 1, 5), nunca a favor do apostador.
   1 vez por segundo, sem animação.
 - **The Racing API não integrada:** o que o plano grátis cobre não dá para conferir sem chave; o turfe fica no seed,
   e a estrutura de provider (D20) já serve para quando houver.
+
+## D22 — Jogo responsável: afrouxar espera 24 h, autoexclusão sem volta, bloqueio no servidor (11/12/2026)
+
+- **Limites em janela móvel** de 24 h, 7 ou 30 dias, medidos pelo extrato: perda líquida (aposta menos prêmio,
+  cash out e devolução), valor apostado e créditos adicionados (o bônus de boas-vindas não conta). A perda conta o
+  pior caso: a aposta nova inteira perdida.
+- **Apertar vale na hora; afrouxar** (subir, tirar ou encurtar o período) **só 24 h depois**, aplicado na próxima
+  leitura, com aviso. Pedido novo substitui o pendente e recomeça o prazo.
+- **Sessão** conta desde o login (sessão do Better Auth); passou do tempo, as apostas param até sair e entrar.
+- **Autoexclusão** (24 h, 7 dias, 30 dias, 6 meses) não se cancela; pedir de novo só estende. Quem está excluído é
+  levado da área de apostas para `/jogo-responsavel` (que fica fora dela); aposta e crédito também são recusados
+  no servidor, na mesma transação da aposta (`BetGuard`).
+- **Notificações** nascem junto com o fato: aposta resolvida (na transação da liquidação), limite atingido (no
+  máximo um aviso por tipo a cada 24 h), limites que passaram a valer e autoexclusão. Sino com contagem no topo.
+- **Créditos de demonstração** (+100, +500, +1.000) no extrato, com teto de saldo de 10.000, para o limite de
+  créditos ter o que limitar.

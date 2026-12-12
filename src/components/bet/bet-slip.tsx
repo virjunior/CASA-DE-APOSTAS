@@ -92,6 +92,8 @@ export function BetSlip({
   const [policy, setPolicy] = useOddsPolicy();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Bloqueio do jogo responsável: além do texto, um caminho para ver e mudar os limites.
+  const [limitHit, setLimitHit] = useState(false);
   const [receipt, setReceipt] = useState<{ stake: number; ret: number; count: number } | null>(
     null,
   );
@@ -105,6 +107,7 @@ export function BetSlip({
     setPrevCount(count);
     if (count > 0) setReceipt(null);
     setError(null);
+    setLimitHit(false);
   }
 
   const n = slip.length;
@@ -191,6 +194,7 @@ export function BetSlip({
     if (!quote.q || busy) return;
     setBusy(true);
     setError(null);
+    setLimitHit(false);
     requestId.current ??= crypto.randomUUID();
     const selections = slip.map((s) => ({ selectionId: s.selectionId, oddMilli: s.oddMilli }));
     const bet =
@@ -244,6 +248,9 @@ export function BetSlip({
     } else if (res.code === "BUILDER") {
       builder.reload();
       setError(res.message);
+    } else if (res.code === "LIMIT") {
+      setError(res.block.message);
+      setLimitHit(true);
     } else {
       setError(ERRORS[res.code] ?? "Não deu para registrar a aposta.");
     }
@@ -458,6 +465,14 @@ export function BetSlip({
           {error ? (
             <p role="alert" className="text-fg">
               {error}
+              {limitHit ? (
+                <>
+                  {" "}
+                  <Link href="/jogo-responsavel" className="font-medium underline">
+                    Ver meus limites
+                  </Link>
+                </>
+              ) : null}
             </p>
           ) : quote.err ? (
             <p className="text-fg-muted">{quote.err}</p>

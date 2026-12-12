@@ -7,6 +7,8 @@ import { getSession } from "@/server/auth/session";
 import { prisma } from "@/server/db/prisma";
 import { cashOut, type CashOutResult } from "./cashout";
 import { ensureExoticSelection, type ExoticResult } from "./exotic";
+import type { Block } from "@/server/domain/responsible/limits";
+import { notifyBlock, responsibleGuard } from "@/server/responsible/responsible";
 import { placeBets, type PlaceResult } from "./place";
 
 const cents = z.number().int().positive().max(100_000_000);
@@ -40,8 +42,19 @@ export async function placeBetAction(raw: unknown): Promise<PlaceBetResult> {
   const session = await getSession();
   if (!session) return { ok: false, code: "AUTH" };
   const { bet, ...rest } = parsed.data;
-  const result = await placeBets(prisma, session.user.id, { ...rest, ...bet });
+  const now = new Date();
+  const result = await placeBets(
+    prisma,
+    session.user.id,
+    { ...rest, ...bet },
+    now,
+    responsibleGuard(session.session.createdAt),
+  );
   if (result.ok) refresh();
+  else if (result.code === "LIMIT") {
+    await notifyBlock(prisma, session.user.id, result.block as Block, now);
+    refresh();
+  }
   return result;
 }
 
