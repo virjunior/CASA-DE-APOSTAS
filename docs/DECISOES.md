@@ -214,3 +214,19 @@ escada (passo 0,01 até 10, depois 0,05, 0,5, 1, 5), nunca a favor do apostador.
   máximo um aviso por tipo a cada 24 h), limites que passaram a valer e autoexclusão. Sino com contagem no topo.
 - **Créditos de demonstração** (+100, +500, +1.000) no extrato, com teto de saldo de 10.000, para o limite de
   créditos ter o que limitar.
+
+## D23 — Admin: papel lido do banco, auditoria na mesma transação, métricas em base de liquidação (11/12/2026)
+
+- **Acesso:** `role ADMIN`, lido do banco a cada pedido (não do cookie). O layout esconde a área, mas o Next
+  renderiza layout e página em paralelo, então cada página e cada action confere o papel por conta própria. Quem
+  não é admin vê "Área restrita". Papel só muda pelo banco: `pnpm db:admin <email> [--remove]`.
+- **Auditoria:** suspender/reabrir mercados, cancelar evento (anula e devolve na hora), ajustar créditos (com
+  motivo, sem saldo negativo, avisa a pessoa) e mudar a margem padrão gravam `AuditLog` com antes e depois **na
+  mesma transação** da mudança. A tela de auditoria só lê.
+- **Métricas só com apostas resolvidas** (volume, pago, GGR, payout, margem real): aposta aberta ainda não ganhou
+  nem perdeu. Margem teórica = retenção que as odds embutiam (m / (1 + m) por perna, composta na múltipla, 10% no
+  criar aposta, média das pernas no sistema), ponderada pelo valor.
+- **Gráficos de uma série e uma cor:** verde-ácido × vermelho não passa no teste de daltonismo do tema claro
+  (ΔE 4,8, validador da skill dataviz); GGR negativo desce da linha do zero. Tabela em "Ver em tabela".
+- **Risco:** pagamento possível por seleção (todas as apostas abertas que dependem dela, sem a parte já encerrada),
+  quem mais ganhou em 30 dias e a cota dos providers (`ProviderSync`).

@@ -90,6 +90,14 @@ async function AccountArea() {
         </span>
         <span className="sr-only">, ver extrato</span>
       </Link>
+      {session.user.role === "ADMIN" ? (
+        <Link
+          href="/admin"
+          className="hidden rounded-sm px-2 py-2 text-sm font-medium text-fg-muted hover:text-fg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:block"
+        >
+          Admin
+        </Link>
+      ) : null}
       <SignOutButton />
     </div>
   );

@@ -35,7 +35,7 @@ AA obrigatório (4,5:1 texto, 3:1 borda/ícone), foco visível, `prefers-reduced
 ## Comandos
 
 `pnpm db:up` (Postgres local, servidor `pulso`, porta 51214) · `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` ·
-`pnpm e2e` · `pnpm format` · `pnpm db:migrate` · `pnpm db:seed` · `pnpm db:studio` · `pnpm db:down`.
+`pnpm e2e` · `pnpm format` · `pnpm db:migrate` · `pnpm db:seed` · `pnpm db:studio` · `pnpm db:down` · `pnpm db:markets` · `pnpm db:admin <email>`.
 Primeira vez: `cp .env.example .env` → `pnpm install` → `pnpm db:up` → `pnpm db:migrate` → `pnpm db:seed`.
 
 ## Armadilhas conhecidas
