@@ -138,6 +138,8 @@ const UPCOMING_TAKE = 30;
 
 const regionNames = new Intl.DisplayNames(["pt-BR"], { type: "region" });
 function countryName(code: string) {
+  // Subdivisão (só a Inglaterra, da Premier League): o Intl só conhece país.
+  if (code === "GB-ENG") return "Inglaterra";
   return regionNames.of(code) ?? code;
 }
 

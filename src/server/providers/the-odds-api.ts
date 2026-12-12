@@ -83,6 +83,15 @@ export function providerFootballMarkets(
   return { specs, ratings };
 }
 
+/**
+ * Nome e país das ligas conhecidas: a API manda o título curto em inglês ("EPL"). País em ISO-3166; a Inglaterra não
+ * tem código alfa-2 próprio, então usa a subdivisão `GB-ENG` (a tela traduz).
+ */
+const KNOWN_LEAGUES: Record<string, { name: string; country: string }> = {
+  soccer_epl: { name: "Premier League", country: "GB-ENG" },
+  soccer_brazil_campeonato: { name: "Brasileirão Série A", country: "BR" },
+};
+
 /** Grava (ou atualiza) os jogos futuros. Devolve quantos jogos novos e quantos atualizados. */
 export async function importOddsEvents(
   db: PrismaClient,
@@ -102,13 +111,15 @@ export async function importOddsEvents(
     const built = providerFootballMarkets(ev, marginBps);
     if (!built) continue;
 
+    const known = KNOWN_LEAGUES[sportKey];
     const competition = await db.competition.upsert({
       where: { sportId_slug: { sportId: sport.id, slug: `real-${sportKey.replace(/_/g, "-")}` } },
-      update: {},
+      update: known ? { name: known.name, country: known.country } : {},
       create: {
         sportId: sport.id,
         slug: `real-${sportKey.replace(/_/g, "-")}`,
-        name: ev.sport_title ?? sportKey,
+        name: known?.name ?? ev.sport_title ?? sportKey,
+        country: known?.country ?? null,
         tier: 1,
         externalIds: { [ODDS_API]: sportKey },
       },
