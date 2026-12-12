@@ -32,8 +32,8 @@ Decisões e o motivo de cada uma: [DECISOES.md](DECISOES.md).
 | 15 | **Landing premium:** preloader, R3F, Lenis, GSAP/SplitText, cursor magnético, transições | Lighthouse ≥ 90 na landing; reduced-motion ok | ✅ 11/12/2026 `fd93700` |
 | 16 | **Qualidade:** E2E completo (cadastro→múltipla→ao vivo→cash out→liquidação→extrato), rate limit, revisão a11y/segurança, caixa de ferramentas de teste | tudo verde, achados corrigidos | 🟨 em andamento (ver "Fase 16: onde parou") |
 | 16b | **Central de jogos:** carrossel de destaques com odds e fundo interativo, chips de esporte, odds horizontais, abas Ao vivo/Próximos, logado cai direto na central (ver "Fase 16b") | telas aprovadas no navegador; E2E e contraste AA verdes | ✅ 12/12/2026 · 1f16c4b |
-| 16c | **Cassino:** roleta, blackjack, crash, mines (slot depois), sorteio no servidor com provably fair, mesmos limites de jogo responsável (ver "Fase 16c") | RTP testado no Vitest; limites bloqueiam o cassino; telas aprovadas | ✅ 12/12/2026 · 641e56b (roleta, blackjack, crash, mines, GGR/RTP no admin, margem no `Setting`; D31, D32, D37). Slot fica para depois. **Migrações do cassino ainda não aplicadas no Neon** (ver Fase 17) |
-| 17 | **Deploy** (Neon + Vercel) + README com prints, GIF, diagrama; usuários demo e admin | link público funcionando | 🟨 no ar em https://crava-bet.vercel.app (12/12/2026, `140fd41`); README e contas demo prontos (D38). Falta aplicar as migrações do cassino no Neon (lado do usuário) |
+| 16c | **Cassino:** roleta, blackjack, crash, mines (slot depois), sorteio no servidor com provably fair, mesmos limites de jogo responsável (ver "Fase 16c") | RTP testado no Vitest; limites bloqueiam o cassino; telas aprovadas | ✅ 12/12/2026 · 641e56b (roleta, blackjack, crash, mines, GGR/RTP no admin, margem no `Setting`; D31, D32, D37). Caça-níquel em 12/12/2026 (D39) |
+| 17 | **Deploy** (Neon + Vercel) + README com prints, GIF, diagrama; usuários demo e admin | link público funcionando | 🟨 no ar em https://crava-bet.vercel.app (12/12/2026, `140fd41`); README e contas demo prontos (D38); migrações do cassino aplicadas. Falta a do caça-níquel no Neon (lado do usuário) |
 
 Legenda: ⬜ a fazer · 🟨 em andamento · ✅ concluída (com data e hash do commit)
 
@@ -215,7 +215,7 @@ jogo de marca (nome, personagens, arte, som).
 | Blackjack | decisão do jogador (pedir/parar/dobrar), regras de mesa claras |
 | Crash | multiplicador subindo ao vivo, casa com o SSE que já existe |
 | Mines | grade simples, odd cresce a cada casa aberta |
-| Slot próprio (depois) | precisa de arte de símbolos; fica para o fim |
+| Slot próprio | ✅ caça-níquel de 3 rolos com ícones do Lucide (D39) |
 
 Regras:
 - Resultado **sempre sorteado no servidor** (`crypto`), nunca no navegador; **provably fair**: hash da semente antes,
@@ -239,12 +239,11 @@ o `.gitignore`).
 
 - [x] `BETTER_AUTH_URL` com a URL pública; `BETTER_AUTH_SECRET` e `CRON_SECRET` novos, só nas variáveis da Vercel.
 - [x] `DATABASE_URL` do Neon com pooler; `prisma migrate deploy` e seed (com `SHADOW_DATABASE_URL=` vazia).
-- [ ] **PENDENTE (12/12/2026):** aplicar no Neon as migrações do cassino (`20261212140000_casino`,
-  `20261212160000_casino_open_rounds`). Até lá, roleta e blackjack dão erro em produção. O `DATABASE_URL` é sensível
-  na Vercel e não vem no `env pull`: copiar do painel do Neon e rodar no PowerShell, na pasta do projeto:
-  `$env:DATABASE_URL = "<string do Neon>"; $env:SHADOW_DATABASE_URL = ""` → `pnpm exec prisma migrate deploy` →
-  `Remove-Item Env:DATABASE_URL, Env:SHADOW_DATABASE_URL`. Depois, conferir que o deploy de `370ceca` passou na
-  Vercel e abrir `/cassino/roleta` e `/cassino/blackjack` no site publicado.
+- [x] Migrações do cassino aplicadas no Neon pelo usuário (12/12/2026); roleta, blackjack, crash e mines conferidos
+  no site publicado. Providers reais ligados (chaves só na Vercel): Premier League chegando pela The Odds API.
+- [ ] **PENDENTE:** aplicar no Neon a migração do caça-níquel (`20261212200000_casino_slot`), do mesmo jeito: no
+  PowerShell, na pasta do projeto, `$env:DATABASE_URL = "<string do Neon>"; $env:SHADOW_DATABASE_URL = ""` →
+  `pnpm exec prisma migrate deploy` → `Remove-Item Env:DATABASE_URL, Env:SHADOW_DATABASE_URL`.
 - [x] Liquidação: roda ao abrir Apostas/Extrato + cron diário (`/api/cron/sync`); 1×/dia basta.
 - [ ] Cadastro pelo Google: ligar só com a checagem de +18 (hoje o hook só cobre e-mail/senha, D28). Google não configurado.
 - [x] `pnpm audit --prod`: nenhuma vulnerabilidade (12/12/2026).

@@ -167,3 +167,32 @@ test.describe("mines", () => {
     await expectNoAxeViolations(page);
   });
 });
+
+test.describe("caça-níquel", () => {
+  test("gira, mostra a linha e a tabela, e o saldo acompanha", async ({ page }) => {
+    test.slow();
+    await signUp(page, "slot");
+    await page.goto("/cassino");
+    await page.getByRole("link", { name: /Caça-níquel/ }).click();
+    await expect(page).toHaveURL(/\/cassino\/caca-niquel$/);
+    await expect(page.getByRole("table")).toContainText("1000×");
+
+    await page.getByRole("radio", { name: "10,00", exact: true }).click();
+    await page.getByTestId("slot-spin").click();
+    const result = page.getByTestId("slot-result");
+    // Com animação: os rolos param e só então o resultado aparece.
+    await expect(result).toContainText("Rodada 0.", { timeout: 20_000 });
+    await expect(result).toContainText(/Você ganhou|Aposta de volta|Não foi desta vez/);
+    await expect(page.getByTestId("slot-reels")).toHaveAttribute("aria-label", /^Linha: /);
+    // Aposta de 10: o saldo vai a 1.000 − 10 + 10 × (0, 1, 2, 3, 4, 5, 10, 40, 100, 200 ou 1000).
+    await expect(page.getByTestId("balance")).toHaveText(
+      /^(990,00|1\.0[0-4]0,00|1\.090,00|1\.390,00|1\.990,00|2\.990,00|10\.990,00) créditos$/,
+      { timeout: 20_000 },
+    );
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoAxeViolations(page);
+  });
+});

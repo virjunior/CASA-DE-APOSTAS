@@ -25,6 +25,11 @@ const GAMES = [
     text: "Abra casas na grade; o prêmio cresce a cada acerto.",
     href: "/cassino/mines",
   },
+  {
+    name: "Caça-níquel",
+    text: "Três rolos e uma linha, com a tabela de prêmios à mostra.",
+    href: "/cassino/caca-niquel",
+  },
 ];
 
 /** Entrada do cassino (fase 16c): os jogos abertos levam à mesa; os outros dizem que ainda vêm. */

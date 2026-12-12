@@ -537,3 +537,18 @@ rolante:
   Hash estragado faz o `verifyPassword` lançar erro: tratado como senha errada e regravado.
 - **E2E:** o `global-setup` restaura as contas uma vez (num `beforeAll` seriam 4 scripts disputando o mesmo e-mail);
   cada teste entra de um IP fictício (`freshIp`), por causa do limite de 3 logins a cada 10 s por IP.
+
+## D39 — Caça-níquel de 3 rolos com tabela fixa (12/12/2026)
+
+- **Mecânica de fita, não de sorteio por símbolo:** cada rolo é uma fita de 32 posições (13 cerejas, 8 trevos,
+  5 sinos, 3 estrelas, 2 diamantes, 1 raio); o HMAC dá uma parada por rolo (`slotStops` em `draws.ts`). A chance
+  de cada símbolo é a quantidade dele na fita, e os vizinhos que aparecem acima e abaixo são os da própria fita:
+  o que se vê é exatamente o que foi sorteado.
+- **Uma linha, da esquerda:** paga três iguais ou os dois primeiros iguais. Retorno exato 31.998 / 32.768 = 97,65%
+  (o teste conta as 32³ combinações), 26,6% dos giros pagam algo. Teto de 1.000.000 de créditos.
+- **Tabela fixa, fora da margem do admin (`casinoEdgeBps`):** como a roleta. Escalar os prêmios pela margem daria
+  multiplicadores quebrados na tela; o admin mostra 97,65% como teórico.
+- **Arte:** ícones do Lucide (cereja, trevo, sino, estrela, diamante, raio), nada de símbolo de máquina real. Cor
+  ajuda, mas o formato do ícone é que diferencia. Rolos girando ficam `aria-hidden`; o resultado vai para a
+  região `status` e o rótulo dos rolos diz a linha. Com `prefers-reduced-motion`, o resultado aparece direto.
+- **Saldo só depois que os rolos param** (`router.refresh` no fim da animação), como na roleta.

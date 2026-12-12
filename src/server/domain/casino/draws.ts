@@ -8,6 +8,7 @@ import { CRASH_EDGE_BPS, crashPointX100 } from "./crash";
 import { fairFloats, fairInt } from "./fair";
 import { MINES_CELLS } from "./mines";
 import { POCKETS } from "./roulette";
+import { SLOT_REELS, SLOT_STOPS } from "./slot";
 
 /** Roleta: casa sorteada. */
 export function spinPocket(serverSeed: string, clientSeed: string, nonce: number): number {
@@ -36,6 +37,11 @@ export function fairCrashPoint(
   edgeBps = CRASH_EDGE_BPS,
 ): number {
   return crashPointX100(fairFloats(serverSeed, clientSeed, nonce, 1)[0]!, edgeBps);
+}
+
+/** Caça-níquel: posição de parada de cada rolo, um número do HMAC por rolo, de 32. */
+export function slotStops(serverSeed: string, clientSeed: string, nonce: number): number[] {
+  return fairFloats(serverSeed, clientSeed, nonce, SLOT_REELS).map((f) => fairInt(f, SLOT_STOPS));
 }
 
 /** Mines: posições das minas (0 a 24, da esquerda para a direita e de cima para baixo), em ordem crescente. */

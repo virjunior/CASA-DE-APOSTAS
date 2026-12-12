@@ -14,6 +14,7 @@ import { rotateSeed, type FairState } from "./casino";
 import { startCrash, stepCrash, type CrashResult } from "./crash";
 import { minesAction, startMines, type MinesResult } from "./mines";
 import { spinRoulette, type SpinResult } from "./roulette";
+import { spinSlot, type SlotResult } from "./slot";
 
 const cents = z.number().int().positive().max(100_000_000);
 const third = z.union([z.literal(1), z.literal(2), z.literal(3)]);
@@ -137,6 +138,14 @@ export async function cashOutCrashAction(raw: unknown): Promise<CrashActionResul
   const session = await getSession();
   if (!session) return { ok: false, code: "AUTH" };
   return stepCrash(prisma, session.user.id, { roundId: parsed.data.roundId, cashout: true }, now);
+}
+
+export type SlotActionResult = SlotResult | { ok: false; code: "AUTH" | "RATE" };
+
+export async function spinSlotAction(raw: unknown): Promise<SlotActionResult> {
+  const parsed = startSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, code: "INVALID", message: "Aposta inválida." };
+  return guarded((userId, now) => spinSlot(prisma, userId, parsed.data, now, responsibleGuard()));
 }
 
 const minesStartSchema = z.object({

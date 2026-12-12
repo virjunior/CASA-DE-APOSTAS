@@ -5,6 +5,7 @@ import { casinoEdgeBps } from "@/server/casino/casino";
 import { prisma } from "@/server/db/prisma";
 import { BLACKJACK_RTP_BPS } from "@/server/domain/casino/blackjack";
 import { ROULETTE_RTP_BPS } from "@/server/domain/casino/roulette";
+import { SLOT_RTP_BPS } from "@/server/domain/casino/slot";
 import {
   bySport,
   dailySeries,
@@ -327,11 +328,13 @@ const CASINO_ORDER: { game: CasinoGame; name: string }[] = [
   { game: "BLACKJACK", name: "Blackjack" },
   { game: "CRASH", name: "Crash" },
   { game: "MINES", name: "Mines" },
+  { game: "SLOT", name: "Caça-níquel" },
 ];
 
 /**
  * GGR e RTP do cassino por jogo (D37), só rodadas encerradas no período. Teórico: roleta 36/37, blackjack com a
- * estratégia básica (medido, D32), crash e mines pela margem atual (as rodadas antigas guardam a delas).
+ * estratégia básica (medido, D32), crash e mines pela margem atual (as rodadas antigas guardam a delas) e
+ * caça-níquel pela tabela fixa (D39).
  */
 export async function casinoDashboard(now: Date, days: number) {
   const from = new Date(now.getTime() - days * DAY);
@@ -354,6 +357,7 @@ export async function casinoDashboard(now: Date, days: number) {
     BLACKJACK: BLACKJACK_RTP_BPS,
     CRASH: 10_000 - edge,
     MINES: 10_000 - edge,
+    SLOT: SLOT_RTP_BPS,
   };
   const games = CASINO_ORDER.map(({ game, name }) => {
     const r = rows.find((x) => x.game === game);
