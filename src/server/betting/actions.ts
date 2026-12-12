@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { MAX_LEGS } from "@/server/domain/betting/slip";
+import { CASHOUT_FRACTIONS_BPS } from "@/server/domain/betting/cashout";
 import { getSession } from "@/server/auth/session";
 import { prisma } from "@/server/db/prisma";
 import { cashOut, type CashOutResult } from "./cashout";
@@ -60,7 +61,11 @@ export async function placeBetAction(raw: unknown): Promise<PlaceBetResult> {
 
 const cashOutSchema = z.object({
   betId: z.string().min(1).max(64),
-  fractionBps: z.number().int().min(1).max(10_000),
+  // Só as frações da tela: uma fração livre (1 bp) chegava a pagar sem encerrar nada.
+  fractionBps: z
+    .number()
+    .int()
+    .refine((f) => (CASHOUT_FRACTIONS_BPS as readonly number[]).includes(f)),
   seenValueCents: cents,
 });
 

@@ -63,6 +63,7 @@ export type CashOutLegView = {
   oddMilli: number;
   result: LegResult;
   currentOddMilli: number | null;
+  marginBps: number;
   live: boolean;
 };
 
@@ -83,6 +84,7 @@ export function cashOutLegs(legs: LegRow[], now: Date): CashOutLegView[] {
       oddMilli: l.oddMilliAtPlacement,
       result,
       currentOddMilli: result === "PENDING" && cur.open ? (cur.odds[l.selection.id] ?? null) : null,
+      marginBps: m.marginBps,
       live: st === "LIVE",
     };
   });
@@ -97,10 +99,11 @@ export function toCashOutBet(
     systemSpec: b.systemSpec,
     stakeCents: b.stakeCents,
     cashedOutBps: b.cashedOutBps,
-    legs: legs.map(({ oddMilli, result, currentOddMilli }) => ({
+    legs: legs.map(({ oddMilli, result, currentOddMilli, marginBps }) => ({
       oddMilli,
       result,
       currentOddMilli,
+      marginBps,
     })),
   };
 }

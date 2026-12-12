@@ -42,7 +42,7 @@ export function CashOutPanel({ betId, bet, legs }: Props) {
               ? (m.odds[l.selectionId] ?? null)
               : null
             : l.currentOddMilli;
-      return { oddMilli: l.oddMilli, result: l.result, currentOddMilli };
+      return { oddMilli: l.oddMilli, result: l.result, currentOddMilli, marginBps: l.marginBps };
     }),
   };
   const value = cashOutValueCents(current);

@@ -33,6 +33,7 @@ function Row({ e, now }: { e: EventCard; now: Date }) {
   return (
     <li>
       <Link
+        prefetch={false}
         href={`/evento/${e.id}`}
         className="group grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 py-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:grid-cols-[5.5rem_minmax(0,1fr)_auto]"
       >

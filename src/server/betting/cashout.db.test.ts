@@ -112,36 +112,26 @@ describe.skipIf(!hasDb)("cash out (banco)", () => {
 
   it("valor menor que o visto não encerra; encerrar tudo paga uma vez só", async () => {
     const id = await bet("DRAW");
-    // Odd igual à da aposta: vale o que foi apostado (10,00).
+    // Odd igual à da aposta: vale o apostado menos a margem de 6% (1000 × 10000 / 10600 = 943).
     expect(
       await cash.cashOut(
         prisma,
         userId,
-        { betId: id, fractionBps: 10_000, seenValueCents: 1001 },
+        { betId: id, fractionBps: 10_000, seenValueCents: 944 },
         before,
       ),
-    ).toEqual({ ok: false, code: "VALUE_CHANGED", valueCents: 1000 });
+    ).toEqual({ ok: false, code: "VALUE_CHANGED", valueCents: 943 });
 
     const start = await balance();
     const both = await Promise.all([
-      cash.cashOut(
-        prisma,
-        userId,
-        { betId: id, fractionBps: 10_000, seenValueCents: 1000 },
-        before,
-      ),
-      cash.cashOut(
-        prisma,
-        userId,
-        { betId: id, fractionBps: 10_000, seenValueCents: 1000 },
-        before,
-      ),
+      cash.cashOut(prisma, userId, { betId: id, fractionBps: 10_000, seenValueCents: 943 }, before),
+      cash.cashOut(prisma, userId, { betId: id, fractionBps: 10_000, seenValueCents: 943 }, before),
     ]);
     expect(both.filter((r) => r.ok)).toHaveLength(1);
-    expect(await balance()).toBe(start + 1000);
+    expect(await balance()).toBe(start + 943);
     expect(await prisma.bet.findUniqueOrThrow({ where: { id } })).toMatchObject({
       status: "CASHED_OUT",
-      returnCents: 1000,
+      returnCents: 943,
       cashedOutBps: 10_000,
     });
     const ledger = await prisma.ledgerEntry.findMany({
@@ -167,10 +157,10 @@ describe.skipIf(!hasDb)("cash out (banco)", () => {
     const half = await cash.cashOut(
       prisma,
       userId,
-      { betId: id, fractionBps: 5_000, seenValueCents: 1000 },
+      { betId: id, fractionBps: 5_000, seenValueCents: 943 },
       before,
     );
-    expect(half).toEqual({ ok: true, amountCents: 500, full: false });
+    expect(half).toEqual({ ok: true, amountCents: 471, full: false });
     expect(await prisma.bet.findUniqueOrThrow({ where: { id } })).toMatchObject({
       status: "OPEN",
       cashedOutBps: 5_000,
@@ -180,6 +170,6 @@ describe.skipIf(!hasDb)("cash out (banco)", () => {
     const settled = await prisma.bet.findUniqueOrThrow({ where: { id } });
     const rest = Math.floor((Math.floor((1000 * odd) / 1000) * 5_000) / 10_000);
     expect(settled).toMatchObject({ status: "WON", returnCents: rest });
-    expect(await balance()).toBe(start + 500 + rest);
+    expect(await balance()).toBe(start + 471 + rest);
   });
 });

@@ -11,10 +11,12 @@ const leg = (
   oddMilli: number,
   currentOddMilli: number | null,
   result: CashOutLeg["result"] = "PENDING",
+  marginBps = 0,
 ) => ({
   oddMilli,
   currentOddMilli,
   result,
+  marginBps,
 });
 const single = (l: CashOutLeg, stakeCents = 1000, cashedOutBps = 0): CashOutBet => ({
   kind: "SINGLE",
@@ -121,5 +123,30 @@ describe("cash out parcial", () => {
     expect(partialCashOut(single(leg(2000, 2000)), 0)).toBeNull();
     expect(partialCashOut(single(leg(2000, 2000)), 12_000)).toBeNull();
     expect(partialCashOut(single(leg(2000, 2000), 30), 2500)).toBeNull(); // 0,07
+  });
+});
+
+describe("cash out com margem e frações (revisão da fase 16)", () => {
+  it("com a odd parada, a margem do mercado fica com a casa", () => {
+    // 10,00 a 2,00, odd ainda 2,00, margem 6%: 1000 × 10000 / 10600 = 943.
+    expect(cashOutValueCents(single(leg(2000, 2000, "PENDING", 600)))).toBe(943);
+  });
+
+  it("recusa fração fora das da tela", () => {
+    expect(partialCashOut(single(leg(2000, 1500)), 1)).toBeNull();
+    expect(partialCashOut(single(leg(2000, 1500)), 3_000)).toBeNull();
+  });
+
+  it("nunca paga sem encerrar uma parte", () => {
+    // Sobram 3 bps: 25% disso arredonda para 0 bps encerrado, então não há pagamento.
+    expect(partialCashOut(single(leg(2000, 1001), 10_000_000, 9_997), 2_500)).toBeNull();
+  });
+
+  it("o pagamento é proporcional ao que de fato foi encerrado", () => {
+    const bet = single(leg(2000, 1000 + 1), 100_000, 4_375); // restam 5625 bps
+    const value = cashOutValueCents(bet)!;
+    const r = partialCashOut(bet, 2_500)!;
+    expect(r.cashedOutBps).toBe(4_375 + 1_406);
+    expect(r.amountCents).toBe(Math.floor((value * 1_406) / 5_625));
   });
 });

@@ -19,28 +19,28 @@ test("cash out: encerra metade, depois o resto, e o saldo volta", async ({ page 
 
   await page.goto("/apostas");
   const card = page.getByTestId("bet-card").first();
-  // Jogo que não começou: a odd não mudou, então encerrar vale o que foi apostado.
-  await expect(card.getByTestId("cashout-value")).toHaveText("20,00");
+  // Jogo que não começou: a odd não mudou, então encerrar vale o apostado menos a margem de 6% (2000 × 10000 / 10600).
+  await expect(card.getByTestId("cashout-value")).toHaveText("18,86");
   await expectNoAxeViolations(page);
 
   await card.getByRole("button", { name: /Encerrar aposta/ }).click();
   await card.getByText("50%", { exact: true }).click();
-  await card.getByRole("button", { name: "Encerrar por 10,00" }).click();
+  await card.getByRole("button", { name: "Encerrar por 9,43" }).click();
   await expect(card.getByTestId("bet-status")).toHaveText(/Encerrada em parte/i, {
     timeout: 15_000,
   });
-  await expect(card.getByTestId("bet-cashed")).toHaveText("10,00");
-  await expect(page.getByTestId("balance").first()).toHaveText("990,00 créditos", {
+  await expect(card.getByTestId("bet-cashed")).toHaveText("9,43");
+  await expect(page.getByTestId("balance").first()).toHaveText("989,43 créditos", {
     timeout: 15_000,
   });
 
   await card.getByRole("button", { name: /Encerrar aposta/ }).click();
   await card.getByText("Tudo", { exact: true }).click();
-  await card.getByRole("button", { name: "Encerrar por 10,00" }).click();
+  await card.getByRole("button", { name: "Encerrar por 9,43" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: /Encerrado:|mudou|indisponível|Não deu/ }),
-  ).toHaveText(/Encerrado: 10,00/, { timeout: 30_000 });
-  await expect(page.getByTestId("balance").first()).toHaveText("1.000,00 créditos", {
+  ).toHaveText(/Encerrado: 9,43/, { timeout: 30_000 });
+  await expect(page.getByTestId("balance").first()).toHaveText("998,86 créditos", {
     timeout: 30_000,
   });
   await page.goto("/extrato");

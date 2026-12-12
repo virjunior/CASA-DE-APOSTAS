@@ -1,9 +1,10 @@
 /**
  * Cash out: quanto a casa paga agora para encerrar a aposta.
  *
- * Cada perna ainda em aberto vale `odd feita ÷ odd atual` (a odd atual já tem a margem da casa, então a oferta fica
- * abaixo do valor justo na mesma medida do pré-jogo). Pernas já resolvidas entram pelo resultado (vitória = odd,
- * meia vitória, devolução...). Sistema = soma das linhas. Tudo em inteiros: BigInt e arredondamento para baixo.
+ * Cada perna ainda em aberto vale `odd feita ÷ (odd atual × (1 + margem))`. A odd atual carrega a margem, então a
+ * probabilidade que ela sugere é a justa × (1 + margem); dividir de novo pela margem leva à probabilidade justa e a
+ * casa mantém a vantagem (com a odd parada, encerrar devolve ~94% do apostado). Pernas já resolvidas entram pelo
+ * resultado (vitória = odd, meia vitória, devolução...). Sistema = soma das linhas. Inteiros: BigInt, para baixo.
  */
 import { factor2000, type LegResult } from "./settle";
 import { binomial, combinations, parseSystem } from "./slip";
@@ -20,6 +21,8 @@ export type CashOutLeg = {
   result: LegResult;
   /** Odd de agora; `null` = mercado fechado ou suspenso (sem cash out enquanto isso). */
   currentOddMilli: number | null;
+  /** Margem do mercado da perna, em pontos-base (600 = 6%). */
+  marginBps: number;
 };
 
 export type CashOutBet = {
@@ -36,8 +39,8 @@ function lineValue(stakeCents: number, legs: readonly CashOutLeg[]): { num: bigi
   let den = 1n;
   for (const l of legs) {
     if (l.result === "PENDING") {
-      num *= BigInt(l.oddMilli);
-      den *= BigInt(l.currentOddMilli!);
+      num *= BigInt(l.oddMilli) * BigInt(FULL_BPS);
+      den *= BigInt(l.currentOddMilli!) * BigInt(FULL_BPS + l.marginBps);
     } else {
       num *= factor2000(l.result, l.oddMilli);
       den *= 2000n;
@@ -81,24 +84,23 @@ export function cashOutValueCents(bet: CashOutBet): number | null {
 }
 
 /**
- * Encerra `fractionBps` do que resta (2500 = um quarto). Devolve o valor pago e a fração da aposta original que
- * passa a estar encerrada. A fração total fecha em 10000 quando a pessoa encerra o resto.
+ * Encerra `fractionBps` do que resta (só as frações da tela: 25/50/75% ou tudo). Paga a parte do valor que
+ * corresponde aos pontos-base que de fato passam a estar encerrados, então nenhuma chamada paga sem encerrar nada.
  */
 export function partialCashOut(
   bet: CashOutBet,
   fractionBps: number,
 ): { amountCents: number; cashedOutBps: number; full: boolean } | null {
-  if (!Number.isInteger(fractionBps) || fractionBps <= 0 || fractionBps > FULL_BPS) return null;
+  if (!(CASHOUT_FRACTIONS_BPS as readonly number[]).includes(fractionBps)) return null;
   const value = cashOutValueCents(bet);
   if (value === null) return null;
   const remaining = FULL_BPS - bet.cashedOutBps;
   const full = fractionBps === FULL_BPS;
-  const amountCents = full ? value : Math.floor((value * fractionBps) / FULL_BPS);
+  const closedBps = full ? remaining : Math.floor((remaining * fractionBps) / FULL_BPS);
+  if (closedBps <= 0) return null;
+  const amountCents = full ? value : Math.floor((value * closedBps) / remaining);
   if (amountCents < MIN_CASHOUT_CENTS) return null;
-  const cashedOutBps = full
-    ? FULL_BPS
-    : bet.cashedOutBps + Math.floor((remaining * fractionBps) / FULL_BPS);
-  return { amountCents, cashedOutBps, full };
+  return { amountCents, cashedOutBps: bet.cashedOutBps + closedBps, full };
 }
 
 /** Retorno da liquidação para a parte que não foi encerrada. */

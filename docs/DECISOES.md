@@ -276,3 +276,11 @@ escada (passo 0,01 até 10, depois 0,05, 0,5, 1, 5), nunca a favor do apostador.
   e campo 3D. Variáveis CSS viraram `--crava-*`; as chaves do localStorage viraram `crava:*`.
 - **Ficou com o nome antigo de propósito:** o servidor local do `prisma dev` (`pulso`). Trocar criaria um banco
   novo, vazio. As decisões anteriores (D01–D25) mantêm "PULSO", porque são o histórico.
+
+## D27 — Cash out sem pagar a margem e só com as frações da tela (12/12/2026)
+
+Substitui a fórmula da D18. Saiu da revisão de lógica da fase 16.
+
+- **Valor:** stake × Π (odd feita × 10000 / (odd atual × (10000 + margem))) nas pernas pendentes. A odd atual já carrega a margem; sem tirá-la, o cash out imediato devolvia 100% e dava lucro garantido em odds que subiam. Agora o cash out imediato devolve ~94% (margem de 6%).
+- **Parcial:** só 25%, 50%, 75% e 100% (`CASHOUT_FRACTIONS_BPS`), conferido no domínio e no zod da action. Antes qualquer fração era aceita, e frações de 1 bp arredondavam a favor do apostador. Pagamento = floor(valor × fração fechada / restante).
+- **Landing sem prefetch:** os `Link` da landing usam `prefetch={false}`. No E2E em paralelo, a rajada de prefetch RSC da "/" travava o banco do `prisma dev` (serial) e derrubava testes por tempo; em produção poupa o banco do mesmo jeito.

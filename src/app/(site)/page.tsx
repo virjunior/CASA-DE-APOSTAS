@@ -80,12 +80,16 @@ export default function Home() {
             <div data-hero-rest className="flex flex-wrap gap-3">
               <Magnetic>
                 <Button asChild size="lg">
-                  <Link href="/esportes">Ver os jogos</Link>
+                  <Link href="/esportes" prefetch={false}>
+                    Ver os jogos
+                  </Link>
                 </Button>
               </Magnetic>
               <Magnetic>
                 <Button asChild size="lg" variant="outline">
-                  <Link href="/cadastro">Criar conta com 1.000 créditos</Link>
+                  <Link href="/cadastro" prefetch={false}>
+                    Criar conta com 1.000 créditos
+                  </Link>
                 </Button>
               </Magnetic>
             </div>
@@ -122,6 +126,7 @@ export default function Home() {
                 className="border-b border-line md:odd:border-r md:odd:pr-8 md:even:pl-8"
               >
                 <Link
+                  prefetch={false}
                   href={f.href}
                   className="group flex h-full flex-col gap-2 py-8 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
@@ -147,6 +152,7 @@ export default function Home() {
           <p className="max-w-lg text-fg-muted">
             Nenhum real entra ou sai. Se quiser entender o preço antes de apostar, veja{" "}
             <Link
+              prefetch={false}
               href="/como-funcionam-as-odds"
               className="text-foreground underline underline-offset-4"
             >
@@ -156,7 +162,9 @@ export default function Home() {
           </p>
           <Magnetic>
             <Button asChild size="lg">
-              <Link href="/cadastro">Criar conta</Link>
+              <Link href="/cadastro" prefetch={false}>
+                Criar conta
+              </Link>
             </Button>
           </Magnetic>
         </div>
