@@ -310,3 +310,30 @@ Saiu da revisão de segurança e de lógica da fase 16.
   verificação por e-mail (envio de e-mail), fora do escopo de uma demo; o login não revela. A chave da Odds API
   vai na URL porque a API não aceita cabeçalho; os erros mascaram `apiKey=` e os logs mostram só nome e
   mensagem do erro, nunca o objeto.
+
+## D29 — Acessibilidade da fase 16 e limite de sessão por atividade (12/12/2026)
+
+Saiu da revisão de acessibilidade e da revisão de lógica da fase 16.
+
+- **Limite de sessão por atividade, não por login:** a sessão de jogo começa na primeira aposta de uma sequência em
+  que cada aposta veio menos de 30 min depois da anterior (`sessionStart` em `domain/responsible/limits.ts`, lido
+  das apostas das últimas 24 h). Antes contava desde o login, e sair e entrar de novo zerava o limite. Passou do
+  tempo, a aposta só volta depois de 30 min sem apostar.
+- **`RadioChips`** (`components/ui/radio-chips.tsx`): grupo de rádio do padrão APG, tabindex móvel, setas, Home/End,
+  opção desabilitada pulada. Usado no tipo de aposta do bilhete e no tipo de exótica da corrida.
+- **Nome do botão de odd:** quando o rótulo visível é curto ("1", "X", "2"), o leitor de tela ouve
+  "Time, Resultado final" (`srLabel`, o visível fica `aria-hidden`).
+- **Foco:** remover uma seleção leva o foco ao próximo "remover" (ou ao topo do bilhete); apostar leva ao recibo;
+  o sheet do bilhete, fechado vazio, devolve o foco ao `#conteudo`; o cash out leva o foco às frações, de volta
+  ao botão e ao resultado.
+- **Live regions sempre montadas** (`role="alert"`/`role="status"` com `empty:hidden`): montar a região junto com o
+  texto faz o leitor perder o aviso. O aviso de odd mudada é uma região `polite` própria, só com o que mudou.
+- **Erro de valor:** `aria-invalid` e `aria-describedby` no campo; a dica (saldo, mínimo) não é live.
+- **Pausa (WCAG 2.2.2):** botão de parar no fundo 3D da landing e na pista da corrida, além do
+  `prefers-reduced-motion`.
+- **Anel de foco** com `ring-offset` nos chips e `py-1` nas faixas roláveis (o anel era cortado pelo overflow).
+- **"Marcar todas como lidas" em `<form action>`:** com `onClick`, um clique antes da hidratação se perdia; o
+  formulário é enviado mesmo sem JS.
+- **E2E com 4 workers:** o servidor único enfileira renders. `/esportes/futebol` custa ~0,55 s de CPU e gera
+  385 KB de HTML (2 pedidos juntos: 1,1 s; 4: 2,4 s; 8: 4,5 s, medido com curl). O teste mais longo
+  (limite de perda) ganhou `test.slow()`. O peso da página fica para a etapa do Lighthouse.

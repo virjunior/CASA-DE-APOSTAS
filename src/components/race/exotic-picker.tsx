@@ -1,9 +1,9 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
-import { cn } from "cn";
 import { toggleSelection, useSlip } from "@/components/bet/slip-store";
 import { Button } from "@/components/ui/button";
+import { RadioChips } from "@/components/ui/radio-chips";
 import { formatOdd } from "@/lib/format";
 import { exoticSelectionAction } from "@/server/betting/actions";
 
@@ -72,28 +72,16 @@ export function ExoticPicker({
         <p className="text-sm text-fg-muted">{conf.hint}</p>
       </div>
 
-      <div role="radiogroup" aria-label="Tipo de aposta combinada" className="flex gap-1">
-        {TYPES.map((t) => (
-          <button
-            key={t.type}
-            type="button"
-            role="radio"
-            aria-checked={type === t.type}
-            onClick={() => {
-              setType(t.type);
-              requestQuote(t.type, picks);
-            }}
-            className={cn(
-              "h-9 rounded-sm px-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-              type === t.type
-                ? "bg-primary text-primary-foreground"
-                : "text-fg-muted hover:text-fg",
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <RadioChips<ExoticType>
+        label="Tipo de aposta combinada"
+        value={type}
+        onChange={(t) => {
+          setType(t);
+          requestQuote(t, picks);
+        }}
+        options={TYPES.map((t) => ({ value: t.type, label: t.label }))}
+        chipClassName="px-3"
+      />
 
       <div className="grid gap-3 sm:grid-cols-3">
         {Array.from({ length: conf.size }, (_, pos) => (

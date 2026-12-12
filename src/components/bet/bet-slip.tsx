@@ -2,9 +2,10 @@
 
 import { Check, Trash2, X } from "lucide-react";
 import Link from "next/link";
-import { useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
+import { RadioChips } from "@/components/ui/radio-chips";
 import { formatCredits, formatOdd, parseCredits } from "@/lib/format";
 import {
   assertStake,
@@ -100,6 +101,27 @@ export function BetSlip({
   );
   const requestId = useRef<string | null>(null);
   const ids = useId();
+  // Foco depois que um item some (remover, limpar, apostar): sem isso ele cai no <body>.
+  const root = useRef<HTMLDivElement>(null);
+  const focusNext = useRef<number | "top" | null>(null);
+  useEffect(() => {
+    const want = focusNext.current;
+    if (want === null || !root.current) return;
+    focusNext.current = null;
+    const removes = root.current.querySelectorAll<HTMLElement>("[data-remove]");
+    const target =
+      typeof want === "number" && removes.length
+        ? removes[Math.min(want, removes.length - 1)]
+        : root.current.querySelector<HTMLElement>("[data-slip-top]");
+    target?.focus();
+  });
+  const remove = (selectionId: string) => {
+    focusNext.current = Math.max(
+      0,
+      slip.findIndex((s) => s.selectionId === selectionId),
+    );
+    removeSelection(selectionId);
+  };
 
   // Uma seleção nova some com o recibo e o erro antigos (ajuste durante a renderização, sem efeito).
   const count = slip.length;
@@ -189,6 +211,7 @@ export function BetSlip({
     }
   })();
 
+  const hintId = `${ids}-hint`;
   const overBalance = quote.q && balanceCents !== null && quote.q.stakeCents > balanceCents;
 
   const submit = async () => {
@@ -233,6 +256,7 @@ export function BetSlip({
         ret: res.potentialReturnCents,
         count: res.betIds.length,
       });
+      focusNext.current = "top";
       clearSlip();
       setStakes({});
       onPlaced?.();
@@ -259,11 +283,15 @@ export function BetSlip({
 
   if (receipt && n === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 p-6 text-center" role="status">
+      <div ref={root} className="flex flex-col items-center gap-3 p-6 text-center" role="status">
         <span className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
           <Check aria-hidden className="size-6" />
         </span>
-        <p className="font-display text-xl font-semibold uppercase">
+        <p
+          className="font-display text-xl font-semibold uppercase focus:outline-none"
+          tabIndex={-1}
+          data-slip-top
+        >
           {receipt.count > 1 ? `${receipt.count} apostas feitas` : "Aposta feita"}
         </p>
         <dl className="grid w-full grid-cols-2 gap-1 text-sm">
@@ -288,8 +316,10 @@ export function BetSlip({
 
   if (n === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 p-6 text-center">
-        <p className="font-semibold">Bilhete vazio</p>
+      <div ref={root} className="flex flex-col items-center gap-2 p-6 text-center">
+        <p className="font-semibold focus:outline-none" tabIndex={-1} data-slip-top>
+          Bilhete vazio
+        </p>
         <p className="text-sm text-fg-muted">
           Toque numa odd para começar. Com duas ou mais, dá para fazer múltipla.
         </p>
@@ -298,41 +328,31 @@ export function BetSlip({
   }
 
   return (
-    <div className="flex min-h-0 flex-col">
+    <div ref={root} className="flex min-h-0 flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
-        <div role="radiogroup" aria-label="Tipo de aposta" className="flex min-w-0 gap-1">
-          {(oneEvent
-            ? ([
-                ["single", "Simples", true],
-                ["builder", "Criar aposta", true],
-              ] as const)
-            : ([
-                ["single", "Simples", true],
-                ["multiple", "Múltipla", canMultiple],
-                ["system", "Sistema", canSystem],
-              ] as const)
-          ).map(([m, label, enabled]) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={effectiveMode === m}
-              disabled={!enabled}
-              onClick={() => setMode(m)}
-              className={cn(
-                "h-9 rounded-sm px-2.5 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
-                effectiveMode === m
-                  ? "bg-primary text-primary-foreground"
-                  : "text-fg-muted hover:text-fg",
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <RadioChips<Mode>
+          label="Tipo de aposta"
+          value={effectiveMode}
+          onChange={setMode}
+          options={
+            oneEvent
+              ? [
+                  { value: "single", label: "Simples" },
+                  { value: "builder", label: "Criar aposta" },
+                ]
+              : [
+                  { value: "single", label: "Simples" },
+                  { value: "multiple", label: "Múltipla", disabled: !canMultiple },
+                  { value: "system", label: "Sistema", disabled: !canSystem },
+                ]
+          }
+        />
         <button
           type="button"
-          onClick={() => clearSlip()}
+          onClick={() => {
+            focusNext.current = "top";
+            clearSlip();
+          }}
           aria-label="Limpar o bilhete"
           title="Limpar o bilhete"
           className="inline-flex size-9 shrink-0 items-center justify-center rounded-sm text-sm text-fg-muted hover:text-fg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -358,6 +378,7 @@ export function BetSlip({
             key={s.selectionId}
             sel={s}
             current={live[s.selectionId]}
+            onRemove={() => remove(s.selectionId)}
             stakeInput={
               effectiveMode === "single" ? (
                 <StakeField
@@ -365,6 +386,10 @@ export function BetSlip({
                   label={`Valor em ${s.label}`}
                   value={stakes[s.selectionId] ?? ""}
                   onChange={(v) => setStakes((p) => ({ ...p, [s.selectionId]: v }))}
+                  invalid={
+                    Boolean(stakes[s.selectionId]) && parseCredits(stakes[s.selectionId]!) === null
+                  }
+                  describedBy={hintId}
                 />
               ) : null
             }
@@ -418,6 +443,8 @@ export function BetSlip({
               label={effectiveMode === "system" ? "Valor por linha" : "Valor"}
               value={comboStake}
               onChange={setComboStake}
+              invalid={quote.err !== null}
+              describedBy={hintId}
               visibleLabel
             />
             <div className="flex gap-1" aria-label="Valores rápidos" role="group">
@@ -462,9 +489,11 @@ export function BetSlip({
           </select>
         </label>
 
-        <div aria-live="polite" className="text-sm">
+        {/* Erro do envio: região sempre montada, anunciada uma vez. A dica do valor muda a cada tecla: fica fora
+            de região viva e chega ao leitor pelo aria-describedby do campo. */}
+        <div role="alert" aria-atomic="true" className="text-sm empty:hidden">
           {error ? (
-            <p role="alert" className="text-fg">
+            <p className="text-fg">
               {error}
               {limitHit ? (
                 <>
@@ -475,12 +504,26 @@ export function BetSlip({
                 </>
               ) : null}
             </p>
-          ) : quote.err ? (
-            <p className="text-fg-muted">{quote.err}</p>
-          ) : overBalance ? (
-            <p className="text-fg-muted">Saldo insuficiente para este valor.</p>
           ) : null}
         </div>
+        <p id={hintId} className="text-sm text-fg-muted empty:hidden">
+          {error
+            ? null
+            : quote.err
+              ? quote.err
+              : overBalance
+                ? "Saldo insuficiente para este valor."
+                : null}
+        </p>
+        <p aria-live="polite" className="sr-only">
+          {changed.length
+            ? changed
+                .map(
+                  (c) => `${c.label}: a odd mudou para ${formatOdd(live[c.selectionId]!.oddMilli)}`,
+                )
+                .join(". ")
+            : ""}
+        </p>
 
         {!signedIn ? (
           <Button asChild size="lg">
@@ -522,10 +565,12 @@ export function BetSlip({
 function SelectionItem({
   sel,
   current,
+  onRemove,
   stakeInput,
 }: {
   sel: SlipSelection;
   current?: { oddMilli: number; open: boolean };
+  onRemove: () => void;
   stakeInput: React.ReactNode;
 }) {
   const isClosed = current && !current.open;
@@ -566,7 +611,8 @@ function SelectionItem({
           )}
           <button
             type="button"
-            onClick={() => removeSelection(sel.selectionId)}
+            onClick={onRemove}
+            data-remove
             aria-label={`Remover ${sel.label} do bilhete`}
             className="inline-flex size-9 items-center justify-center rounded-sm text-fg-muted hover:text-fg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
@@ -584,12 +630,16 @@ function StakeField({
   label,
   value,
   onChange,
+  invalid = false,
+  describedBy,
   visibleLabel = false,
 }: {
   id: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
+  invalid?: boolean;
+  describedBy?: string;
   visibleLabel?: boolean;
 }) {
   return (
@@ -605,6 +655,8 @@ function StakeField({
           placeholder="0,00"
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? describedBy : undefined}
           className="h-10 w-full rounded-sm border border-line-strong bg-background pr-16 pl-3 text-right tabular font-mono focus-visible:border-fg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         />
         <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-fg-muted">

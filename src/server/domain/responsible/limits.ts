@@ -13,6 +13,24 @@ export type PeriodDays = (typeof PERIOD_DAYS)[number];
 export const EXCLUSION_DAYS = [1, 7, 30, 180] as const;
 export const COOLDOWN_MS = 24 * 60 * 60 * 1000;
 export const DAY_MS = 24 * 60 * 60 * 1000;
+/** Pausa que encerra a sessão de jogo: tanto tempo sem apostar zera o relógio do limite de sessão. */
+export const SESSION_BREAK_MS = 30 * 60 * 1000;
+
+/**
+ * Início da sessão de jogo: a aposta mais antiga de uma sequência sem pausas de `SESSION_BREAK_MS`, contando até
+ * agora. Medir pela atividade (e não pelo login) impede que sair e entrar de novo zere o relógio.
+ * `placedAt` vem da mais nova para a mais velha; null quando a última aposta já ficou para trás da pausa.
+ */
+export function sessionStart(placedAt: readonly Date[], now: Date): Date | null {
+  let start: Date | null = null;
+  let edge = now.getTime();
+  for (const t of placedAt) {
+    if (edge - t.getTime() >= SESSION_BREAK_MS) break;
+    start = t;
+    edge = t.getTime();
+  }
+  return start;
+}
 
 export type Limits = {
   periodDays: PeriodDays;
@@ -123,7 +141,7 @@ export function checkStake(input: {
   ) {
     return {
       code: "SESSION_LIMIT",
-      message: `Você chegou ao seu limite de sessão (${l.sessionLimitMin} min). Faça uma pausa: saia e entre de novo para continuar.`,
+      message: `Você chegou ao seu limite de sessão (${l.sessionLimitMin} min). Faça uma pausa de 30 minutos sem apostar para continuar.`,
     };
   }
   if (l.stakeLimitCents !== null && u.stakedCents + stakeCents > l.stakeLimitCents) {

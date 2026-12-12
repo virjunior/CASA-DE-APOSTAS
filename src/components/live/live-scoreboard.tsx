@@ -39,10 +39,15 @@ export function LiveScoreboard({
         <div className="flex flex-col items-center gap-1">
           <p
             className="tabular font-mono text-3xl font-semibold sm:text-5xl"
-            aria-label={`Placar ${v.home} a ${v.away}`}
             data-testid="scoreboard-score"
           >
-            {v.home} – {v.away}
+            {/* aria-label em <p> não é lido por todo leitor de tela: o texto falado vai num sr-only. */}
+            <span aria-hidden>
+              {v.home} – {v.away}
+            </span>
+            <span className="sr-only">
+              Placar: {home} {v.home}, {away} {v.away}
+            </span>
           </p>
           <p className="tabular font-mono text-sm text-fg-muted" data-testid="scoreboard-clock">
             {v.clock}

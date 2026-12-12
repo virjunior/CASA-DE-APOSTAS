@@ -1,19 +1,23 @@
 "use client";
 
-import { useTransition } from "react";
+import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { markAllReadAction } from "@/server/responsible/actions";
 
-export function MarkAllRead() {
-  const [pending, startTransition] = useTransition();
+function Submit() {
+  const { pending } = useFormStatus();
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      disabled={pending}
-      onClick={() => startTransition(async () => void (await markAllReadAction()))}
-    >
+    <Button type="submit" variant="outline" size="sm" disabled={pending}>
       Marcar todas como lidas
     </Button>
+  );
+}
+
+/** `<form action>` em vez de onClick: antes da hidratação o formulário é enviado mesmo assim (D29). */
+export function MarkAllRead() {
+  return (
+    <form action={markAllReadAction}>
+      <Submit />
+    </form>
   );
 }

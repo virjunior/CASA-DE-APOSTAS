@@ -6,6 +6,7 @@ import {
   exclusionUntil,
   NO_LIMITS,
   planLimitChange,
+  sessionStart,
   settlePending,
   usageFromLedger,
   type Limits,
@@ -127,5 +128,22 @@ describe("exclusionUntil", () => {
     const long = new Date(now.getTime() + 30 * DAY_MS);
     expect(exclusionUntil(long, 1, now)).toBe(long);
     expect(exclusionUntil(null, 7, now).getTime()).toBe(now.getTime() + 7 * DAY_MS);
+  });
+});
+
+describe("sessionStart", () => {
+  const ago = (min: number) => new Date(now.getTime() - min * 60_000);
+
+  it("sem aposta recente, não há sessão em curso", () => {
+    expect(sessionStart([], now)).toBeNull();
+    expect(sessionStart([ago(30)], now)).toBeNull();
+  });
+
+  it("encadeia apostas com intervalos menores que a pausa", () => {
+    expect(sessionStart([ago(5), ago(30), ago(55)], now)).toEqual(ago(55));
+  });
+
+  it("uma pausa de 30 min corta a sequência", () => {
+    expect(sessionStart([ago(5), ago(20), ago(50), ago(60)], now)).toEqual(ago(20));
   });
 });

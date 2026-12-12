@@ -12,6 +12,9 @@ async function openSlip(page: Page) {
 
 test.describe("jogo responsável", () => {
   test("limite de perda bloqueia a aposta e vira notificação", async ({ page }) => {
+    // O mais longo do arquivo (cadastro, 4 telas, 2 varreduras do axe). Com 4 workers o servidor único enfileira os
+    // renders (/esportes/futebol custa ~0,55 s de CPU cada) e o teste passava dos 30 s. Sozinho: 19 s.
+    test.slow();
     await signUp(page, "limite");
     await page.goto("/jogo-responsavel");
     await page.getByRole("textbox", { name: /Limite de perda/ }).fill("20");
@@ -20,7 +23,10 @@ test.describe("jogo responsável", () => {
     await expectNoAxeViolations(page);
 
     await page.goto("/esportes/futebol");
-    const odd = upcomingRows(page).first().getByRole("button", { name: /^1 / });
+    const odd = upcomingRows(page)
+      .first()
+      .getByRole("button", { name: /, Resultado final/ })
+      .first();
     await odd.click();
     await expect(odd).toHaveAttribute("aria-pressed", "true");
     const slip = await openSlip(page);

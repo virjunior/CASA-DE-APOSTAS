@@ -33,7 +33,7 @@ export function FilterChips({
   };
   return (
     <nav aria-label={label} className="relative -mx-4 [scrollbar-width:none] overflow-x-auto px-4">
-      <ul className="flex w-max gap-2">
+      <ul className="flex w-max gap-2 py-1">
         {options.map((o) => {
           const active = o.value === current;
           return (
@@ -43,7 +43,7 @@ export function FilterChips({
                 aria-current={active ? "page" : undefined}
                 scroll={false}
                 className={cn(
-                  "flex h-9 items-center rounded-full border px-3.5 text-sm font-medium whitespace-nowrap focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                  "flex h-9 items-center rounded-full border px-3.5 text-sm font-medium whitespace-nowrap focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none",
                   active
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-line-strong hover:border-fg",

@@ -3,7 +3,10 @@ import { expectNoAxeViolations, signUp, upcomingRows } from "./helpers";
 
 async function placeSingle(page: Page, stake: string) {
   await page.goto("/esportes/futebol");
-  const odd = upcomingRows(page).first().getByRole("button", { name: /^1 / });
+  const odd = upcomingRows(page)
+    .first()
+    .getByRole("button", { name: /, Resultado final/ })
+    .first();
   await odd.click();
   const sheetButton = page.getByRole("button", { name: /^Bilhete ·/ });
   const slip = (await sheetButton.isVisible())

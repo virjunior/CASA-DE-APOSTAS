@@ -32,6 +32,9 @@ export function SelectableOdd({ shortLabel, suspended, live, className, ...sel }
   return (
     <OddButton
       label={shortLabel ?? sel.label}
+      srLabel={
+        shortLabel && shortLabel !== sel.label ? `${sel.label}, ${sel.marketTitle}` : undefined
+      }
       oddMilli={oddMilli}
       previousOddMilli={track.previous}
       selected={selected}

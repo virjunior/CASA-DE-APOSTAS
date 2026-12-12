@@ -7,6 +7,8 @@ import { formatOdd, oddTrend } from "@/lib/format";
 type OddButtonProps = {
   /** O que se está escolhendo: "Mandante", "Empate", "Mais de 2,5"... */
   label: string;
+  /** Nome para o leitor de tela quando o rótulo visível é curto ("1", "X", "Venc."). */
+  srLabel?: string;
   oddMilli: number;
   /** Odd anterior; se diferente, mostra seta e cor (nunca só cor). */
   previousOddMilli?: number;
@@ -18,6 +20,7 @@ type OddButtonProps = {
 
 export function OddButton({
   label,
+  srLabel,
   oddMilli,
   previousOddMilli,
   selected = false,
@@ -51,6 +54,7 @@ export function OddButton({
     >
       <span className="flex h-full items-center justify-between gap-2 @max-[8.5rem]:flex-col @max-[8.5rem]:items-start @max-[8.5rem]:justify-center @max-[8.5rem]:gap-0">
         <span
+          aria-hidden={srLabel ? true : undefined}
           className={cn(
             "max-w-full truncate text-sm @max-[8.5rem]:text-xs",
             selected ? "font-semibold" : "text-fg-muted",
@@ -58,6 +62,7 @@ export function OddButton({
         >
           {label}
         </span>
+        {srLabel ? <span className="sr-only">{srLabel}</span> : null}
         {suspended ? (
           <>
             <Lock aria-hidden className="size-4 shrink-0" />

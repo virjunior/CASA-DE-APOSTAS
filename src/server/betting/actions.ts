@@ -51,7 +51,7 @@ export async function placeBetAction(raw: unknown): Promise<PlaceBetResult> {
     session.user.id,
     { ...rest, ...bet },
     now,
-    responsibleGuard(session.session.createdAt),
+    responsibleGuard(),
   );
   if (result.ok) refresh();
   else if (result.code === "LIMIT") {
@@ -71,9 +71,7 @@ const cashOutSchema = z.object({
   seenValueCents: cents,
 });
 
-export type CashOutActionResult =
-  | CashOutResult
-  | { ok: false; code: "AUTH" | "INVALID" | "RATE" };
+export type CashOutActionResult = CashOutResult | { ok: false; code: "AUTH" | "INVALID" | "RATE" };
 
 export async function cashOutAction(raw: unknown): Promise<CashOutActionResult> {
   const parsed = cashOutSchema.safeParse(raw);

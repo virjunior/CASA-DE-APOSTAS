@@ -15,6 +15,7 @@ import {
   NO_LIMITS,
   PERIOD_DAYS,
   planLimitChange,
+  sessionStart,
   settlePending,
   usageFromLedger,
   type Block,
@@ -118,9 +119,11 @@ export async function excludedUntil(db: Db, userId: string, now: Date): Promise<
 }
 
 /** Gancho do `placeBets`: roda na transação da aposta, antes de debitar. */
-export function responsibleGuard(sessionStartedAt: Date | null): BetGuard {
+export function responsibleGuard(): BetGuard {
   return async (tx, userId, stakeCents, now) => {
     const s = await getResponsible(tx, userId, now);
+    const sessionStartedAt =
+      s.limits.sessionLimitMin === null ? null : await playSessionStart(tx, userId, now);
     return checkStake({
       limits: s.limits,
       usage: s.usage,
@@ -130,6 +133,20 @@ export function responsibleGuard(sessionStartedAt: Date | null): BetGuard {
       selfExcludedUntil: s.selfExcludedUntil,
     });
   };
+}
+
+/** Início da sessão de jogo pelas apostas recentes (ver `sessionStart`). Olha no máximo 24 h para trás. */
+async function playSessionStart(db: Db, userId: string, now: Date): Promise<Date | null> {
+  const bets = await db.bet.findMany({
+    where: { userId, placedAt: { gte: new Date(now.getTime() - DAY_MS), lte: now } },
+    orderBy: { placedAt: "desc" },
+    select: { placedAt: true },
+    take: 1000,
+  });
+  return sessionStart(
+    bets.map((b) => b.placedAt),
+    now,
+  );
 }
 
 /** Aviso de limite atingido: no máximo um por tipo a cada 24 h, para não virar enxurrada. */

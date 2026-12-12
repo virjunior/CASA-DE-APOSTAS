@@ -11,7 +11,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
         Pular para o conteúdo
       </a>
       <SiteHeader />
-      <div id="conteudo" className="flex flex-1 flex-col">
+      <div id="conteudo" tabIndex={-1} className="flex flex-1 flex-col focus:outline-none">
         {children}
       </div>
       <SiteFooter />

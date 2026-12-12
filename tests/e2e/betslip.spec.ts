@@ -15,7 +15,10 @@ async function pickHomeWins(page: Page, count: number) {
   await page.goto("/esportes/futebol");
   const rows = upcomingRows(page);
   for (let i = 0; i < count; i++) {
-    const odd = rows.nth(i).getByRole("button", { name: /^1 / });
+    const odd = rows
+      .nth(i)
+      .getByRole("button", { name: /, Resultado final/ })
+      .first();
     await odd.click();
     await expect(odd).toHaveAttribute("aria-pressed", "true");
   }
@@ -74,5 +77,30 @@ test.describe("bilhete", () => {
     await slip.getByRole("radio", { name: "Sistema" }).click();
     await expect(slip.getByTestId("slip-item")).toHaveCount(3);
     await expectNoAxeViolations(page);
+  });
+
+  test("teclado: setas trocam o tipo de aposta; remover leva o foco adiante", async ({ page }) => {
+    await pickHomeWins(page, 2);
+    const slip = await openSlip(page);
+    const simples = slip.getByRole("radio", { name: "Simples" });
+    await simples.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(slip.getByRole("radio", { name: "Múltipla" })).toBeFocused();
+    await expect(slip.getByRole("radio", { name: "Múltipla" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+
+    // Valor inválido marca o campo e aponta para a explicação.
+    const valor = slip.getByLabel("Valor", { exact: true });
+    await valor.fill("abc");
+    await expect(valor).toHaveAttribute("aria-invalid", "true");
+
+    const removes = slip.getByRole("button", { name: /^Remover / });
+    await removes.first().click();
+    await expect(removes).toHaveCount(1);
+    await expect(removes.first()).toBeFocused();
+    await removes.first().click();
+    await expect(slip.getByText("Bilhete vazio")).toBeFocused();
   });
 });

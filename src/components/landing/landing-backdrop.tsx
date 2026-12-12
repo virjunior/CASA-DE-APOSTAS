@@ -1,5 +1,6 @@
 "use client";
 
+import { Pause, Play } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
@@ -33,6 +34,8 @@ export function LandingBackdrop() {
   const box = useRef<HTMLDivElement>(null);
   const [enabled, setEnabled] = useState(false);
   const [visible, setVisible] = useState(true);
+  // WCAG 2.2.2: o gramado se move sem parar; quem quiser pode congelar.
+  const [stopped, setStopped] = useState(false);
 
   useEffect(() => {
     if (!canRun3D()) return;
@@ -51,17 +54,33 @@ export function LandingBackdrop() {
   }, []);
 
   return (
-    <div ref={box} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      {enabled ? null : <StaticPitch />}
+    <>
+      <div ref={box} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        {enabled ? null : <StaticPitch />}
+        {enabled ? (
+          <div className="absolute inset-0 animate-in duration-1000 fade-in">
+            <PitchField theme={resolvedTheme} paused={!visible || stopped} />
+          </div>
+        ) : null}
+        {/* Escurece embaixo para o texto do herói ler bem sobre qualquer ponto aceso. */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_55%,var(--crava-bg)_0%,transparent_65%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background to-transparent" />
+      </div>
       {enabled ? (
-        <div className="absolute inset-0 animate-in duration-1000 fade-in">
-          <PitchField theme={resolvedTheme} paused={!visible} />
-        </div>
+        <button
+          type="button"
+          onClick={() => setStopped((s) => !s)}
+          className="absolute right-4 bottom-4 z-10 inline-flex h-9 items-center gap-1.5 rounded-sm border border-line-strong bg-background/80 px-2.5 text-xs font-medium text-fg-muted hover:text-fg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          {stopped ? (
+            <Play aria-hidden className="size-3.5" />
+          ) : (
+            <Pause aria-hidden className="size-3.5" />
+          )}
+          {stopped ? "Animar o fundo" : "Parar o fundo"}
+        </button>
       ) : null}
-      {/* Escurece embaixo para o texto do herói ler bem sobre qualquer ponto aceso. */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_55%,var(--crava-bg)_0%,transparent_65%)]" />
-      <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background to-transparent" />
-    </div>
+    </>
   );
 }
 

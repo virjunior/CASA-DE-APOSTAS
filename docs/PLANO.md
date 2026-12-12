@@ -180,11 +180,13 @@ Custo previsto: **R$ 0/mês**. Domínio próprio é opcional.
 
 ## Fase 16: onde parou (12/12/2026)
 
-Feito: 3 revisões (lógica, segurança, a11y); cash out corrigido (D27, `35d795d`); landing sem prefetch.
-Lint, typecheck e unit (278) verdes. **E2E não foi rodado de novo depois do prefetch** — antes dele, 91 ok e 3 falhas por tempo (history "aposta aparece em aberto", responsible "limite de perda"), atribuídas à rajada de prefetch no banco serial. Primeiro passo ao voltar: `pnpm e2e`.
+Feito: 3 revisões (lógica, segurança, a11y) e todos os achados delas: cash out (D27, `35d795d`), segurança e corridas
+de saldo (D28, `722ca2d`), acessibilidade e limite de sessão por atividade (D29). Lint, typecheck, unit (285) e E2E
+(98 ok, 2 pulados) verdes.
 
-Falta, dos achados:
-- **Lógica:** corrida nos limites de jogo responsável e no depósito demo (`SELECT … FOR UPDATE` na carteira ou Serializable); admin net30/topWinners ignoram cash out parcial (queries.ts); db:markets cria mercados avançados em jogo de provider real; limite de sessão zera no logout.
-- **Segurança:** headers + CSP e `poweredByHeader:false`; rate limit do Better Auth no banco + regra de cadastro; SSE `/api/live` com limite (20 ids, por IP); `exoticSelectionAction` sem sessão; rate limit nas server actions; +18 validado no servidor; mensagem que revela e-mail cadastrado; chave da Odds API na URL; BETTER_AUTH_URL/trustedOrigins no deploy; console.error com objeto inteiro.
-- **A11y:** foco perdido no bilhete e no cash out; mudança de odd no bilhete não anunciada; erro de stake sem aria-invalid/describedby; nome do botão de odd "1/X/2"; anel de foco invisível em chip selecionado (ring-offset); role="radio" sem setas; live regions falantes demais e montadas junto com o conteúdo; sheet do bilhete não devolve o foco; anel cortado nas faixas roláveis; sem pausa no campo 3D e na pista; aria-label em `<p>` do placar.
-- **Resto da fase:** E2E da jornada completa; Lighthouse; catálogo rolante para o banco de dev não envelhecer; erro 08P01 de prepared statement.
+Falta:
+- E2E da jornada completa (cadastro → múltipla → ao vivo → cash out → liquidação → extrato).
+- Lighthouse. Começar por `/esportes/futebol`: 385 KB de HTML e ~0,55 s de CPU por render (D29).
+- Catálogo rolante para o banco de dev não envelhecer; erro 08P01 de prepared statement.
+- Anotar para a fase 17: `BETTER_AUTH_URL`/`trustedOrigins` com a URL pública.
+- Conferir as telas no navegador.

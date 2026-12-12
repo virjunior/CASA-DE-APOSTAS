@@ -1,5 +1,6 @@
 "use client";
 
+import { Pause, Play } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 type Runner = { number: number; horse: string };
@@ -54,9 +55,11 @@ export function RaceTrack({
   const [now, setNow] = useState(() => Date.now());
 
   const running = now < start + durationMs;
+  // WCAG 2.2.2: movimento automático que dura mais de 5 s precisa de pausa. Pausar congela só o desenho.
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    if (!running) return;
+    if (!running || paused) return;
     // Com movimento reduzido, atualiza de segundo em segundo, sem animação contínua.
     if (reduced) {
       const id = window.setInterval(() => setNow(Date.now()), 1000);
@@ -69,7 +72,7 @@ export function RaceTrack({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [reduced, running]);
+  }, [reduced, running, paused]);
 
   const t = Math.min(1, Math.max(0, (now - start) / durationMs));
   const done = t >= 1;
@@ -86,9 +89,27 @@ export function RaceTrack({
           {done ? "Chegada" : "Na pista"}
         </h2>
         {!done ? (
-          <p className="tabular font-mono text-sm text-fg-muted">
-            {Math.round(t * 100)}% do percurso
-          </p>
+          <div className="flex items-center gap-3">
+            <p className="tabular font-mono text-sm text-fg-muted">
+              {Math.round(t * 100)}% do percurso
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setPaused((p) => !p);
+                setNow(Date.now());
+              }}
+              className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-line-strong px-2.5 text-xs font-medium hover:border-fg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              {paused ? (
+                <Play aria-hidden className="size-3.5" />
+              ) : (
+                <Pause aria-hidden className="size-3.5" />
+              )}
+              {paused ? "Retomar" : "Pausar"}
+              <span className="sr-only"> a animação da pista</span>
+            </button>
+          </div>
         ) : null}
       </div>
 

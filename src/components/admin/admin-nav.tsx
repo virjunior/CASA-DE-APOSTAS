@@ -25,7 +25,7 @@ export function AdminNav() {
                 href={i.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "-mb-px block border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                  "-mb-px block border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset",
                   active
                     ? "border-acid-ink text-fg"
                     : "border-transparent text-fg-muted hover:text-fg",

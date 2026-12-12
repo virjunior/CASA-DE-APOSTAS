@@ -63,6 +63,12 @@ export function SlipSheet(props: Props) {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none" />
         <Dialog.Content
           aria-describedby={undefined}
+          // Depois de apostar o bilhete esvazia e o botão que abriu a folha some: o foco vai para o conteúdo.
+          onCloseAutoFocus={(e) => {
+            if (slip.length) return;
+            e.preventDefault();
+            document.getElementById("conteudo")?.focus();
+          }}
           // Link de dentro (Entrar, Minhas apostas) leva para outra página: a folha fecha junto.
           onClickCapture={(e) => {
             if ((e.target as HTMLElement).closest("a[href]")) setOpen(false);

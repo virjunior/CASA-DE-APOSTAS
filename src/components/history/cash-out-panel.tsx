@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { cn } from "cn";
 import { useLiveEvents } from "@/components/live/live-store";
 import { formatCredits } from "@/lib/format";
@@ -51,6 +51,19 @@ export function CashOutPanel({ betId, bet, legs }: Props) {
   const [fraction, setFraction] = useState<number>(10_000);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  // Abrir e fechar troca o que está na tela: o foco vai junto, senão cai no <body>.
+  const openBtn = useRef<HTMLButtonElement>(null);
+  const fieldset = useRef<HTMLFieldSetElement>(null);
+  const status = useRef<HTMLParagraphElement>(null);
+  const focusTo = useRef<"open" | "choices" | "status" | null>(null);
+  useEffect(() => {
+    const want = focusTo.current;
+    if (!want) return;
+    focusTo.current = null;
+    if (want === "open") openBtn.current?.focus();
+    else if (want === "status") status.current?.focus();
+    else fieldset.current?.querySelector<HTMLInputElement>("input:checked")?.focus();
+  });
   const amount = value === null ? null : (partialCashOut(current, fraction)?.amountCents ?? null);
 
   if (value === null) {
@@ -68,6 +81,7 @@ export function CashOutPanel({ betId, bet, legs }: Props) {
       setMessage(null);
       const r = await cashOutAction({ betId, fractionBps: fraction, seenValueCents: value });
       if (r.ok) {
+        focusTo.current = "status";
         setOpen(false);
         setMessage(`Encerrado: ${formatCredits(r.amountCents)} créditos voltaram para o saldo.`);
       } else if (r.code === "VALUE_CHANGED") {
@@ -89,9 +103,11 @@ export function CashOutPanel({ betId, bet, legs }: Props) {
     <div className="flex flex-col gap-3 border-t border-line px-4 py-3" data-testid="cashout">
       {!open ? (
         <button
+          ref={openBtn}
           type="button"
           onClick={() => {
             setMessage(null);
+            focusTo.current = "choices";
             setOpen(true);
           }}
           className="flex h-11 items-center justify-between rounded-sm border border-line-strong px-3 text-sm font-medium hover:border-fg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -102,14 +118,14 @@ export function CashOutPanel({ betId, bet, legs }: Props) {
           </span>
         </button>
       ) : (
-        <fieldset className="flex flex-col gap-3">
+        <fieldset ref={fieldset} className="flex flex-col gap-3">
           <legend className="mb-2 text-sm font-medium">Quanto encerrar?</legend>
           <div className="grid grid-cols-4 gap-2">
             {CASHOUT_FRACTIONS_BPS.map((f) => (
               <label
                 key={f}
                 className={cn(
-                  "flex h-10 cursor-pointer items-center justify-center rounded-sm border text-sm font-medium has-focus-visible:ring-2 has-focus-visible:ring-ring",
+                  "flex h-10 cursor-pointer items-center justify-center rounded-sm border text-sm font-medium has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background",
                   fraction === f
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-line-strong",
@@ -130,7 +146,10 @@ export function CashOutPanel({ betId, bet, legs }: Props) {
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                focusTo.current = "open";
+                setOpen(false);
+              }}
               className="h-11 rounded-sm border border-line-strong px-4 text-sm font-medium hover:border-fg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               Voltar
@@ -150,11 +169,14 @@ export function CashOutPanel({ betId, bet, legs }: Props) {
           </div>
         </fieldset>
       )}
-      {message ? (
-        <p role="status" className="text-sm">
-          {message}
-        </p>
-      ) : null}
+      <p
+        ref={status}
+        role="status"
+        tabIndex={-1}
+        className="text-sm empty:hidden focus:outline-none"
+      >
+        {message}
+      </p>
     </div>
   );
 }

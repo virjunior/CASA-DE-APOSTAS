@@ -25,7 +25,7 @@ describe.skipIf(!hasDb)("jogo responsável (banco)", () => {
     return u.id;
   }
 
-  const bet = (userId: string, stakeCents: number, now: Date, started: Date | null = now) =>
+  const bet = (userId: string, stakeCents: number, now: Date) =>
     place.placeBets(
       prisma,
       userId,
@@ -37,7 +37,7 @@ describe.skipIf(!hasDb)("jogo responsável (banco)", () => {
         stakes: { [selectionId]: stakeCents },
       },
       now,
-      r.responsibleGuard(started),
+      r.responsibleGuard(),
     );
 
   const balance = async (userId: string) =>
@@ -111,9 +111,24 @@ describe.skipIf(!hasDb)("jogo responsável (banco)", () => {
       { ...NO_LIMITS, sessionLimitMin: 30, depositLimitCents: 50_000 },
       now,
     );
-    const started = new Date(now.getTime() - 31 * 60_000);
-    expect(await bet(userId, 1_000, now, started)).toMatchObject({
+    // Duas apostas, 31 e 16 min atrás: a sessão de jogo começou há 31 min, mesmo que o login seja novo.
+    expect(await bet(userId, 1_000, now)).toMatchObject({ ok: true });
+    expect(await bet(userId, 1_000, now)).toMatchObject({ ok: true });
+    const placed = await prisma.bet.findMany({ where: { userId }, orderBy: { placedAt: "asc" } });
+    await prisma.bet.update({
+      where: { id: placed[0]!.id },
+      data: { placedAt: new Date(now.getTime() - 31 * 60_000) },
+    });
+    await prisma.bet.update({
+      where: { id: placed[1]!.id },
+      data: { placedAt: new Date(now.getTime() - 16 * 60_000) },
+    });
+    expect(await bet(userId, 1_000, now)).toMatchObject({
       block: { code: "SESSION_LIMIT" },
+    });
+    // Depois de 30 min sem apostar, a sessão recomeça.
+    expect(await bet(userId, 1_000, new Date(now.getTime() + 30 * 60_000))).toMatchObject({
+      ok: true,
     });
     expect(await r.depositDemo(prisma, userId, 50_000, now)).toMatchObject({ ok: true });
     expect(await r.depositDemo(prisma, userId, 10_000, now)).toMatchObject({

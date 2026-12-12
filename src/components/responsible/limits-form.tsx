@@ -171,8 +171,8 @@ export function LimitsForm({ limits }: { limits: Limits }) {
           className="max-w-xs tabular font-mono"
         />
         <p id={`${id}-sessionLimitMin-hint`} className="text-sm text-fg-muted">
-          Contado desde que você entrou. Passou do tempo, as apostas param até você sair e entrar de
-          novo.
+          Contado desde a primeira aposta de uma sequência. Passou do tempo, as apostas param até
+          você ficar 30 minutos sem apostar.
         </p>
         {errors.sessionLimitMin ? (
           <p id={`${id}-sessionLimitMin-err`} className="text-sm font-medium text-down">

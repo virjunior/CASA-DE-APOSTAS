@@ -5,7 +5,11 @@ test("cash out: encerra metade, depois o resto, e o saldo volta", async ({ page 
   test.setTimeout(90_000); // cadastro + aposta + dois encerramentos, cada um recarregando a página
   await signUp(page, "cash");
   await page.goto("/esportes/futebol");
-  await upcomingRows(page).first().getByRole("button", { name: /^1 / }).click();
+  await upcomingRows(page)
+    .first()
+    .getByRole("button", { name: /, Resultado final/ })
+    .first()
+    .click();
   const sheetButton = page.getByRole("button", { name: /^Bilhete ·/ });
   const slip = (await sheetButton.isVisible())
     ? (await sheetButton.click(), page.getByRole("dialog"))

@@ -90,10 +90,10 @@ export async function depositDemoAction(
   return r;
 }
 
-export async function markAllReadAction(): Promise<{ ok: boolean }> {
+/** Ação de formulário: funciona antes da hidratação (o clique não se perde em página lenta). */
+export async function markAllReadAction(): Promise<void> {
   const session = await getSession();
-  if (!session) return { ok: false };
+  if (!session) return;
   await markAllRead(prisma, session.user.id, new Date());
   refresh();
-  return { ok: true };
 }

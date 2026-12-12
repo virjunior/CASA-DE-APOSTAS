@@ -24,14 +24,16 @@ test.describe("catálogo", () => {
   test("odd escolhida fica marcada entre páginas e entre abas", async ({ page, context }) => {
     await page.goto("/esportes/futebol");
     const row = upcomingRows(page).first();
-    const odd = row.getByRole("button", { name: /^X / });
+    const odd = row.getByRole("button", { name: /^Empate, / });
     await odd.click();
     await expect(odd).toHaveAttribute("aria-pressed", "true");
 
     // Outra aba enxerga a mesma escolha; desmarcar lá desmarca aqui.
     const other = await context.newPage();
     await other.goto("/esportes/futebol");
-    const otherOdd = upcomingRows(other).first().getByRole("button", { name: /^X / });
+    const otherOdd = upcomingRows(other)
+      .first()
+      .getByRole("button", { name: /^Empate, / });
     await expect(otherOdd).toHaveAttribute("aria-pressed", "true");
     await otherOdd.click();
     await expect(odd).toHaveAttribute("aria-pressed", "false");
