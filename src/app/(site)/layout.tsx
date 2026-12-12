@@ -1,3 +1,4 @@
+import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 
 export default function SiteLayout({ children }: LayoutProps<"/">) {
@@ -13,6 +14,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       <div id="conteudo" className="flex flex-1 flex-col">
         {children}
       </div>
+      <SiteFooter />
     </>
   );
 }

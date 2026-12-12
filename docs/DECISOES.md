@@ -230,3 +230,18 @@ escada (passo 0,01 até 10, depois 0,05, 0,5, 1, 5), nunca a favor do apostador.
   (ΔE 4,8, validador da skill dataviz); GGR negativo desce da linha do zero. Tabela em "Ver em tabela".
 - **Risco:** pagamento possível por seleção (todas as apostas abertas que dependem dela, sem a parte já encerrada),
   quem mais ganhou em 30 dias e a cota dos providers (`ProviderSync`).
+
+## D24 — Conteúdo: calculadora de odds e estatísticas calculadas na hora (11/12/2026)
+
+- **Calculadora toda no navegador**, em `src/lib/odds-calc.ts`, com as mesmas funções puras do servidor
+  (`overroundBps`, `removeMargin`, `potentialReturnCents`): o retorno da calculadora é, centavo a centavo, o do
+  bilhete. Inteiros em tudo (odd em milésimos, probabilidade em pontos-base). Odd justa por margem proporcional.
+- **Estatísticas calculadas na hora, não guardadas:** tabela, forma (últimos 5) e confronto direto saem de
+  `domain/stats/standings.ts` (puro, testado) sobre os jogos encerrados da competição. Placar do banco quando o
+  jogo já foi liquidado; senão, se o relógio diz que acabou, o da semente (o mesmo que a liquidação vai gravar,
+  D04). Evento de provider sem placar e cancelado ficam fora. O seed usa a mesma função para a tabela `Standing`,
+  que agora só serve de lista de inscritos da liga.
+- **Tabela só em liga de pontos corridos** (futebol 3/1/0, basquete 2/1); copa, torneio e páreo não têm.
+- **Forma e confronto ficam na mesma competição** e excluem o próprio jogo. A letra (V/E/D) informa; a cor só
+  reforça, e cada quadradinho tem o placar no texto para leitor de tela.
+- Rodapé novo no site com "Como funcionam as odds" e "Jogo responsável".

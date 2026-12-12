@@ -12,10 +12,12 @@ import { LiveMarketNote } from "@/components/live/live-market-note";
 import { LiveScoreboard } from "@/components/live/live-scoreboard";
 import { ExoticPicker } from "@/components/race/exotic-picker";
 import { RaceTrack } from "@/components/race/race-track";
+import { MatchStats } from "@/components/stats/match-stats";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDayHeading, formatTime } from "@/lib/format";
 import { marketTitle } from "@/lib/markets";
 import { getEvent, type EventDetail, type MarketView } from "@/server/catalog/queries";
+import { matchStats } from "@/server/catalog/stats";
 import { getViewer } from "@/server/catalog/viewer";
 import { DURATION_MIN } from "@/server/domain/events/status";
 
@@ -46,6 +48,10 @@ async function EventContent({ id }: { id: string }) {
   const { card: e, markets } = detail;
   const title = eventTitle(e);
   const open = markets.filter((m) => m.status === "OPEN" || m.status === "SUSPENDED");
+  const stats =
+    e.kind === "MATCH" && e.home && e.away
+      ? await matchStats(e.competition.id, e.home, e.away, v.now, e.startsAt)
+      : null;
 
   return (
     <>
@@ -125,6 +131,10 @@ async function EventContent({ id }: { id: string }) {
           Nenhum mercado aberto agora para este jogo.
         </EmptyState>
       )}
+
+      {stats ? (
+        <MatchStats stats={stats} home={e.home!.name} away={e.away!.name} now={v.now} />
+      ) : null}
     </>
   );
 }

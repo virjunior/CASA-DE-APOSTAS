@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/catalog/empty-state";
 import { EventList, EventListSkeleton, EventsByDay } from "@/components/catalog/event-list";
 import { FavoriteButton } from "@/components/catalog/favorite-button";
 import { PageHeading, SectionHeading } from "@/components/catalog/page-heading";
+import { StandingsTable } from "@/components/stats/standings-table";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   getCompetition,
@@ -12,6 +13,7 @@ import {
   listRecentResults,
   listUpcoming,
 } from "@/server/catalog/queries";
+import { competitionTable } from "@/server/catalog/stats";
 import { getViewer } from "@/server/catalog/viewer";
 
 type P = PageProps<"/esportes/[sport]/[competition]">;
@@ -44,10 +46,11 @@ export default function Page({ params }: P) {
 async function CompetitionContent({ sportSlug, slug }: { sportSlug: string; slug: string }) {
   const [v, comp] = await Promise.all([getViewer(), getCompetition(sportSlug, slug)]);
   if (!comp) notFound();
-  const [live, upcoming, results] = await Promise.all([
+  const [live, upcoming, results, table] = await Promise.all([
     listLive(v.now, { sportSlug }).then((l) => l.filter((e) => e.competition.id === comp.id)),
     listUpcoming(v.now, { competitionId: comp.id, take: 80 }),
     listRecentResults(v.now, comp.id, 10),
+    competitionTable(comp.id, sportSlug, v.now),
   ]);
 
   return (
@@ -90,6 +93,15 @@ async function CompetitionContent({ sportSlug, slug }: { sportSlug: string; slug
           </EmptyState>
         )}
       </section>
+
+      {table ? (
+        <section aria-labelledby="tabela" className="flex flex-col gap-3">
+          <SectionHeading>
+            <span id="tabela">Tabela</span>
+          </SectionHeading>
+          <StandingsTable table={table} caption={`Classificação: ${comp.name}`} />
+        </section>
+      ) : null}
 
       {results.length ? (
         <section aria-labelledby="results" className="flex flex-col gap-3">

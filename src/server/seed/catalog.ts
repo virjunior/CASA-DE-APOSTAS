@@ -19,6 +19,12 @@ import { eloWinProbability, footballExpectedGoals } from "@/server/domain/odds/m
 import { DURATION_MIN, type SportSlug } from "@/server/domain/events/status";
 import { createRng, type Rng } from "@/server/domain/random/rng";
 import {
+  BASKETBALL_POINTS,
+  FOOTBALL_POINTS,
+  standings,
+  type PointsRule,
+} from "@/server/domain/stats/standings";
+import {
   BASKETBALL,
   ESPORTS,
   FIRST_NAMES,
@@ -369,7 +375,7 @@ export function buildCatalog({ seed, now }: { seed: number; now: Date }): Catalo
             results.push({ home, away, hs: m.homeScore!, as: m.awayScore! });
         });
       }
-      pushStandings(compId, teams, results, { win: 3, draw: 1 });
+      pushStandings(compId, teams, results, FOOTBALL_POINTS);
     };
     league(ligaA, teamsA, 12, 0);
     league(ligaB, teamsB, 10, 2);
@@ -447,7 +453,7 @@ export function buildCatalog({ seed, now }: { seed: number; now: Date }): Catalo
           results.push({ home, away, hs: m.homeScore!, as: m.awayScore! });
       });
     }
-    pushStandings(comp, teams, results, { win: 2, draw: 0, loss: 1 });
+    pushStandings(comp, teams, results, BASKETBALL_POINTS);
   }
 
   function buildTennis() {
@@ -618,59 +624,28 @@ export function buildCatalog({ seed, now }: { seed: number; now: Date }): Catalo
     competitionId: string,
     teams: ParticipantRow[],
     results: { home: ParticipantRow; away: ParticipantRow; hs: number; as: number }[],
-    pts: { win: number; draw: number; loss?: number },
+    pts: PointsRule,
   ) {
-    const table = new Map(
-      teams.map((t) => [
-        t.id,
-        { team: t, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, points: 0 },
-      ]),
+    const table = standings(
+      teams,
+      results.map((r) => ({
+        homeId: r.home.id,
+        awayId: r.away.id,
+        home: r.hs,
+        away: r.as,
+        startsAt: new Date(0),
+      })),
+      pts,
     );
-    const add = (teamId: string, gf: number, ga: number) => {
-      const row = table.get(teamId)!;
-      row.played++;
-      row.gf += gf;
-      row.ga += ga;
-      if (gf > ga) {
-        row.won++;
-        row.points += pts.win;
-      } else if (gf === ga) {
-        row.drawn++;
-        row.points += pts.draw;
-      } else {
-        row.lost++;
-        row.points += pts.loss ?? 0;
-      }
-    };
-    for (const r of results) {
-      add(r.home.id, r.hs, r.as);
-      add(r.away.id, r.as, r.hs);
+    for (const { teamId, ...row } of table) {
+      c.standings.push({
+        id: id("st"),
+        competitionId,
+        participantId: teamId,
+        season: SEASON,
+        ...row,
+      });
     }
-    [...table.values()]
-      .sort(
-        (x, y) =>
-          y.points - x.points ||
-          y.won - x.won ||
-          y.gf - y.ga - (x.gf - x.ga) ||
-          y.gf - x.gf ||
-          x.team.name.localeCompare(y.team.name, "pt-BR"),
-      )
-      .forEach((row, i) =>
-        c.standings.push({
-          id: id("st"),
-          competitionId,
-          participantId: row.team.id,
-          season: SEASON,
-          position: i + 1,
-          played: row.played,
-          won: row.won,
-          drawn: row.drawn,
-          lost: row.lost,
-          scoredFor: row.gf,
-          scoredAgainst: row.ga,
-          points: row.points,
-        }),
-      );
   }
 }
 
