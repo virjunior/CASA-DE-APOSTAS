@@ -17,3 +17,8 @@ pnpm dev
 ```
 
 Verificação: `pnpm lint && pnpm typecheck && pnpm test && pnpm e2e`.
+
+## Licença
+
+Todos os direitos reservados. O código está público só para consulta; copiar ou reutilizar exige autorização
+por escrito. Ver [LICENSE](LICENSE).

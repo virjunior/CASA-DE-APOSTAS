@@ -168,15 +168,30 @@ docker-compose.yml, .env.example, CLAUDE.md, README.md
 ## Custos (tudo grátis no volume de demo)
 | Item | Escolha | Limite grátis | Atenção |
 |---|---|---|---|
-| Banco (deploy) | **Neon free** | 0,5 GB, 100 projetos, branching | Supabase free: 2 projetos, pausa após 1 semana parado |
-| Hospedagem | Vercel Hobby | portfólio = não comercial | cron só 1×/dia no Hobby (por isso TTL sob demanda) |
+| Banco (deploy) | **Neon free** | 1 GB por projeto, 100 CU-h/mês por projeto, 5 GB de saída (conferido em 12/12/2026) | dorme após 5 min sem uso (~1 s para acordar); sem cobrança extra, grava falha ao passar de 1 GB. Supabase free: 2 projetos, pausa após 1 semana parado |
+| Hospedagem | Vercel Hobby | portfólio = não comercial; 1 mi de invocações/mês (a doc antiga diz 100 mil: conferir no painel) | cron só 1×/dia no Hobby (por isso TTL sob demanda); passou do limite, pausa até virar o mês, sem cobrança |
+| ~~Cloudflare Workers free~~ | descartado | 10 ms de CPU por pedido, worker de até 3 MiB | `/esportes/futebol` gasta ~550 ms de CPU por render (D29): não cabe |
+| ~~Render / Railway~~ | descartados | Render dorme (~1 min para acordar) e o Postgres grátis expira; Railway não tem plano grátis | |
 | Odds reais | The Odds API Starter | 500 créditos/mês (~16 chamadas/dia) | 1 crédito por região × mercado |
 | Jogos/placares | API-Football free | ~100 req/dia (conferir na fase 10) | |
 | Cavalos | The Racing API free | racecards (conferir escopo na fase 11) | |
 | Fontes | Fontshare (Clash, Satoshi) + Geist | grátis, uso comercial | |
 | GSAP + SplitText | grátis desde 2025 | | conferir licença na fase 15 |
 
-Custo previsto: **R$ 0/mês**. Domínio próprio é opcional.
+Custo previsto: **R$ 0/mês**, sem cartão. Domínio próprio é opcional. Que a demo cabe com folga é **estimativa**: medir no
+painel da Vercel e do Neon depois do deploy. Se um dia tiver anúncio ou dinheiro de verdade, o Hobby deixa de valer.
+
+## Fase 17: checklist de deploy (grátis)
+
+Antes de abrir o link:
+- `BETTER_AUTH_URL` e `trustedOrigins` com a URL pública; `BETTER_AUTH_SECRET` novo, só nas variáveis da Vercel.
+- `DATABASE_URL` do Neon com pooler; rodar `prisma migrate deploy` e o seed de demo.
+- Conferir se a liquidação depende de cron mais frequente que 1×/dia (pelo D04 o ao vivo é calculado na hora).
+- Cadastro pelo Google: ligar só com a checagem de +18 (hoje o hook só cobre e-mail/senha, D28).
+- `pnpm audit` nas dependências.
+- No site publicado: HTTPS, cabeçalhos/CSP, rate limit de produção e Lighthouse (localhost dá falso "sem HTTPS").
+- Aviso "só créditos fictícios" visível em toda tela; nenhum caminho de compra de crédito ou troca por prêmio
+  (fora da Lei 14.790/2023 por não ter dinheiro real).
 
 ## Fase 16: onde parou (12/12/2026)
 
@@ -188,5 +203,5 @@ Falta:
 - E2E da jornada completa (cadastro → múltipla → ao vivo → cash out → liquidação → extrato).
 - Lighthouse. Começar por `/esportes/futebol`: 385 KB de HTML e ~0,55 s de CPU por render (D29).
 - Catálogo rolante para o banco de dev não envelhecer; erro 08P01 de prepared statement.
-- Anotar para a fase 17: `BETTER_AUTH_URL`/`trustedOrigins` com a URL pública.
+- `pnpm audit` e checagem de +18 no cadastro pelo Google (podem sair já aqui; senão, ficam no checklist da fase 17).
 - Conferir as telas no navegador.

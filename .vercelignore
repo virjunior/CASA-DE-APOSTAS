@@ -1,0 +1,20 @@
+# A CLI da Vercel não lê o .gitignore: sem este arquivo, `vercel deploy` enviaria o .env.
+.env*
+!.env.example
+*.pem
+
+/node_modules
+/.next/
+/out/
+/build
+/coverage
+/src/generated/
+/src/fonts/*.woff2
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/.playwright-mcp/
+/.vscode/
+*.tsbuildinfo
+next-env.d.ts
