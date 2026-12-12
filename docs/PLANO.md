@@ -31,7 +31,8 @@ Decisões e o motivo de cada uma: [DECISOES.md](DECISOES.md).
 | 14 | **Conteúdo:** "Como funcionam as odds" + calculadora; estatísticas (forma, H2H, tabela) | calculadora testada | ✅ 11/12/2026 `7ce4027` |
 | 15 | **Landing premium:** preloader, R3F, Lenis, GSAP/SplitText, cursor magnético, transições | Lighthouse ≥ 90 na landing; reduced-motion ok | ✅ 11/12/2026 `fd93700` |
 | 16 | **Qualidade:** E2E completo (cadastro→múltipla→ao vivo→cash out→liquidação→extrato), rate limit, revisão a11y/segurança, caixa de ferramentas de teste | tudo verde, achados corrigidos | 🟨 em andamento (ver "Fase 16: onde parou") |
-| 17 | **Deploy** (Neon + Vercel) + README com prints, GIF, diagrama; usuários demo e admin | link público funcionando | ⬜ |
+| 16b | **Central de jogos:** carrossel de destaques com odds e fundo interativo, chips de esporte, odds horizontais, abas Ao vivo/Próximos, logado cai direto na central (ver "Fase 16b") | telas aprovadas no navegador; E2E e contraste AA verdes | ⬜ |
+| 17 | **Deploy** (Neon + Vercel) + README com prints, GIF, diagrama; usuários demo e admin | link público funcionando | 🟨 no ar em https://crava-bet.vercel.app (12/12/2026, `140fd41`); falta README, usuários demo/admin |
 
 Legenda: ⬜ a fazer · 🟨 em andamento · ✅ concluída (com data e hash do commit)
 
@@ -181,17 +182,43 @@ docker-compose.yml, .env.example, CLAUDE.md, README.md
 Custo previsto: **R$ 0/mês**, sem cartão. Domínio próprio é opcional. Que a demo cabe com folga é **estimativa**: medir no
 painel da Vercel e do Neon depois do deploy. Se um dia tiver anúncio ou dinheiro de verdade, o Hobby deixa de valer.
 
+## Fase 16b: central de jogos (planejada em 12/12/2026)
+
+Pedido: o jeito de navegar de casa grande (referência vista: Betano), sem perder o fundo de pontos interativo da landing.
+Só **padrões comuns do setor**, no visual Crava: nada de laranja, logo, layout copiado, banner de bônus/cashback ou
+cassino (regra do domínio + jogo responsável).
+
+| Padrão | Como fica no Crava Bet |
+|---|---|
+| Faixa de jogos em destaque com odds no card | Carrossel de 4–6 jogos, odds clicáveis direto para o bilhete, setas + arraste no celular; fundo de pontos que reage ao mouse no lugar de foto |
+| Faixa de esportes com ícones | Chips com ícone, rolagem lateral, ativo em verde-ácido |
+| Odd com rótulo e valor na mesma linha | Botão mais largo, `1 / X / 2` à esquerda, valor à direita, seta de alta/queda mantida |
+| Coluna de data | Coluna fixa dia/hora; liga embaixo dos times |
+| Ao vivo / Próximos | Duas abas no topo da lista |
+| Menu lateral | Ícones nos esportes; competições favoritas no topo |
+
+Onde: `/esportes` e `/esportes/[sport]`; landing continua de apresentação; logado vai direto para a central.
+Ordem sugerida: primeiro só o carrossel com o fundo interativo para aprovar o estilo, depois o resto.
+Cuidados: AA nos dois temas, foco visível no carrossel, `prefers-reduced-motion` desliga o fundo, sem rolagem lateral
+na página (teste do catalog.spec). Estimativa (não medida): 3–4 h.
+
 ## Fase 17: checklist de deploy (grátis)
 
-Antes de abrir o link:
-- `BETTER_AUTH_URL` e `trustedOrigins` com a URL pública; `BETTER_AUTH_SECRET` novo, só nas variáveis da Vercel.
-- `DATABASE_URL` do Neon com pooler; rodar `prisma migrate deploy` e o seed de demo.
-- Conferir se a liquidação depende de cron mais frequente que 1×/dia (pelo D04 o ao vivo é calculado na hora).
-- Cadastro pelo Google: ligar só com a checagem de +18 (hoje o hook só cobre e-mail/senha, D28).
-- `pnpm audit` nas dependências.
-- No site publicado: HTTPS, cabeçalhos/CSP, rate limit de produção e Lighthouse (localhost dá falso "sem HTTPS").
-- Aviso "só créditos fictícios" visível em toda tela; nenhum caminho de compra de crédito ou troca por prêmio
+No ar desde 12/12/2026: Vercel Hobby (projeto `crava-bet`, funções em `gru1`, GitHub ligado: push na `main` publica)
++ Neon Free (`crava-bet`, sa-east-1, 9 migrações e seed aplicados). Deploy pela CLI exige o `.vercelignore` (ela não lê
+o `.gitignore`).
+
+- [x] `BETTER_AUTH_URL` com a URL pública; `BETTER_AUTH_SECRET` e `CRON_SECRET` novos, só nas variáveis da Vercel.
+- [x] `DATABASE_URL` do Neon com pooler; `prisma migrate deploy` e seed (com `SHADOW_DATABASE_URL=` vazia).
+- [x] Liquidação: roda ao abrir Apostas/Extrato + cron diário (`/api/cron/sync`); 1×/dia basta.
+- [ ] Cadastro pelo Google: ligar só com a checagem de +18 (hoje o hook só cobre e-mail/senha, D28). Google não configurado.
+- [x] `pnpm audit --prod`: nenhuma vulnerabilidade (12/12/2026).
+- [x] No site publicado: HTTPS, HSTS e CSP ok; cron sem segredo dá 401; cadastro/sessão ok.
+- [ ] Rate limit de produção e Lighthouse no site publicado.
+- [x] Aviso "só créditos fictícios" visível em toda tela; nenhum caminho de compra de crédito ou troca por prêmio
   (fora da Lei 14.790/2023 por não ter dinheiro real).
+- [x] Repositório pronto para ficar público: histórico sem segredo, `LICENSE` com todos os direitos reservados.
+- [ ] Catálogo rolante: sem ele os jogos do seed envelhecem em poucos dias (item da fase 16).
 
 ## Fase 16: onde parou (12/12/2026)
 
@@ -203,5 +230,5 @@ Falta:
 - E2E da jornada completa (cadastro → múltipla → ao vivo → cash out → liquidação → extrato).
 - Lighthouse. Começar por `/esportes/futebol`: 385 KB de HTML e ~0,55 s de CPU por render (D29).
 - Catálogo rolante para o banco de dev não envelhecer; erro 08P01 de prepared statement.
-- `pnpm audit` e checagem de +18 no cadastro pelo Google (podem sair já aqui; senão, ficam no checklist da fase 17).
+- Checagem de +18 no cadastro pelo Google (`pnpm audit` já feito, limpo).
 - Conferir as telas no navegador.
