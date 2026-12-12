@@ -55,7 +55,9 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
           name: raw.name.trim(),
           email: parsed.data.email,
           password: parsed.data.password,
-        })
+          // Conferido de novo no servidor (hook do Better Auth).
+          adult: true,
+        } as Parameters<typeof authClient.signUp.email>[0])
       : await authClient.signIn.email({ email: parsed.data.email, password: parsed.data.password });
     if (error) {
       setPending(false);

@@ -24,6 +24,9 @@ try {
     where: {
       status: { notIn: ["FINISHED", "CANCELLED"] },
       competition: { sport: { slug: { in: ["futebol", "mma", "turfe"] } } },
+      // Jogo com odd de provider real fica só com o que o provider manda: mercado do motor ao lado
+      // dele teria preço sem ligação com o mercado de verdade.
+      markets: { none: { source: "PROVIDER" } },
     },
     select: {
       id: true,

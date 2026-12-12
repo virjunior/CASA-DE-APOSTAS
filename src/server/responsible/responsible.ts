@@ -23,7 +23,7 @@ import {
   type Usage,
 } from "@/server/domain/responsible/limits";
 import { notify } from "@/server/notifications/notifications";
-import { postEntry } from "@/server/wallet/wallet";
+import { lockWallet, postEntry } from "@/server/wallet/wallet";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -228,6 +228,8 @@ export async function depositDemo(
   now: Date,
 ): Promise<DepositResult> {
   const result = await db.$transaction(async (tx): Promise<DepositResult> => {
+    // Trava antes de somar os depósitos do período: dois pedidos juntos não passam do limite.
+    await lockWallet(tx, userId);
     const s = await getResponsible(tx, userId, now);
     const block = checkDeposit({
       limits: s.limits,

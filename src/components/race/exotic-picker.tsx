@@ -16,6 +16,7 @@ const ERRORS = {
   NOT_FOUND: "Este páreo não aceita essa aposta.",
   CLOSED: "Apostas fechadas: o páreo já largou.",
   INVALID: "Escolha cavalos diferentes que estão no páreo.",
+  RATE: "Muitos pedidos seguidos. Espere um minuto e tente de novo.",
 } as const;
 
 type Quote = { selectionId: string; marketId: string; label: string; oddMilli: number };

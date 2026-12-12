@@ -21,7 +21,7 @@ import { eventStatusAt } from "@/server/domain/events/status";
 import { currentMarketOdds } from "@/server/live/live";
 import { BUILDER_ERRORS } from "@/server/domain/betting/builder";
 import { builderQuoteFromRows, builderSelectionInclude } from "./builder";
-import { InsufficientFundsError, postEntry, type Tx } from "@/server/wallet/wallet";
+import { InsufficientFundsError, lockWallet, postEntry, type Tx } from "@/server/wallet/wallet";
 
 export type PlaceInput = {
   requestId: string;
@@ -176,11 +176,12 @@ export async function placeBets(
         }
 
         const total = drafts.reduce((a, d) => a + d.quote.stakeCents, 0);
+        // Trava antes de conferir os limites: eles somam o que já foi apostado (ver lockWallet).
+        const walletId = await lockWallet(tx, userId);
+        if (!walletId) throw new Abort({ ok: false, code: "INSUFFICIENT_FUNDS" });
+        const wallet = { id: walletId };
         const block = guard ? await guard(tx, userId, total, now) : null;
         if (block) throw new Abort({ ok: false, code: "LIMIT", block });
-
-        const wallet = await tx.wallet.findUnique({ where: { userId }, select: { id: true } });
-        if (!wallet) throw new Abort({ ok: false, code: "INSUFFICIENT_FUNDS" });
 
         const created: { id: string; stakeCents: number; potentialReturnCents: number }[] = [];
         for (const [i, d] of drafts.entries()) {

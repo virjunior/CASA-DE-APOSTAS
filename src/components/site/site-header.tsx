@@ -53,7 +53,7 @@ async function AccountArea() {
   await connection();
   // Liquida o que já acabou antes de mostrar o saldo: sem cron no dev, é aqui que o prêmio cai.
   await settleDue(prisma, new Date(), { userId: session.user.id }).catch((e: unknown) =>
-    console.error("[liquidação]", e),
+    console.error("[liquidação]", e instanceof Error ? e.name + ": " + e.message : "erro"),
   );
   const [balance, unread] = await Promise.all([
     getBalanceCents(prisma, session.user.id),

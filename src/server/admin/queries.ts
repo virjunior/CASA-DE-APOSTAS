@@ -153,6 +153,27 @@ export async function listEvents(filter: EventFilter, q: string, now: Date) {
     .filter((e) => filter !== "ao-vivo" || e.status === "LIVE");
 }
 
+/**
+ * Cash out parcial de aposta que depois foi liquidada: o `returnCents` dela guarda só o resto (o que a parte ainda
+ * aberta pagou), então o dinheiro do encerramento precisa entrar à parte. No encerramento total
+ * (CASHED_OUT) o `returnCents` já é a soma dos cash outs.
+ */
+async function partialCashOuts(from: Date, userIds?: string[]) {
+  const rows = await prisma.cashOut.findMany({
+    where: {
+      bet: {
+        settledAt: { gte: from },
+        status: { not: "CASHED_OUT" },
+        ...(userIds && { userId: { in: userIds } }),
+      },
+    },
+    select: { amountCents: true, bet: { select: { userId: true } } },
+  });
+  const out = new Map<string, number>();
+  for (const r of rows) out.set(r.bet.userId, (out.get(r.bet.userId) ?? 0) + r.amountCents);
+  return out;
+}
+
 export async function listUsers(q: string, now: Date) {
   const from = new Date(now.getTime() - 30 * DAY);
   const users = await prisma.user.findMany({
@@ -183,8 +204,12 @@ export async function listUsers(q: string, now: Date) {
     where: { userId: { in: ids }, settledAt: { gte: from } },
     _sum: { stakeCents: true, returnCents: true },
   });
+  const partial = await partialCashOuts(from, ids);
   const net = new Map(
-    results.map((r) => [r.userId, (r._sum.returnCents ?? 0) - (r._sum.stakeCents ?? 0)]),
+    results.map((r) => [
+      r.userId,
+      (r._sum.returnCents ?? 0) + (partial.get(r.userId) ?? 0) - (r._sum.stakeCents ?? 0),
+    ]),
   );
   return users.map((u) => ({
     ...u,
@@ -234,15 +259,18 @@ export async function risk(now: Date) {
     0,
   );
   const syncs = await prisma.providerSync.findMany({ orderBy: { fetchedAt: "desc" }, take: 20 });
+  const since = new Date(now.getTime() - 30 * DAY);
   const winners = await prisma.bet.groupBy({
     by: ["userId"],
-    where: { settledAt: { gte: new Date(now.getTime() - 30 * DAY) } },
+    where: { settledAt: { gte: since } },
     _sum: { stakeCents: true, returnCents: true },
   });
+  const partial = await partialCashOuts(since);
   const topWinners = winners
     .map((w) => ({
       userId: w.userId,
-      netCents: (w._sum.returnCents ?? 0) - (w._sum.stakeCents ?? 0),
+      netCents:
+        (w._sum.returnCents ?? 0) + (partial.get(w.userId) ?? 0) - (w._sum.stakeCents ?? 0),
     }))
     .filter((w) => w.netCents > 0)
     .sort((a, b) => b.netCents - a.netCents)

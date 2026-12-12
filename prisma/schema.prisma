@@ -83,6 +83,15 @@ model Verification {
   @@index([identifier])
 }
 
+/// Contador do rate limit do Better Auth (storage "database"): na Vercel cada instância tem a própria
+/// memória, então o limite em memória não segura nada.
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+}
+
 model Wallet {
   id           String        @id @default(cuid())
   userId       String        @unique

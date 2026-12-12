@@ -78,6 +78,8 @@ export function CashOutPanel({ betId, bet, legs }: Props) {
         );
       } else if (r.code === "AUTH") {
         setMessage("Sua sessão expirou. Entre de novo.");
+      } else if (r.code === "RATE") {
+        setMessage("Muitos pedidos seguidos. Espere um minuto e tente de novo.");
       } else {
         setMessage("Não deu para encerrar agora. Atualize a página e tente de novo.");
       }

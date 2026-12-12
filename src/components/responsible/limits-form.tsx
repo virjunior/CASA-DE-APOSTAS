@@ -80,7 +80,9 @@ export function LimitsForm({ limits }: { limits: Limits }) {
         setStatus(
           r.code === "AUTH"
             ? "Entre na sua conta para salvar."
-            : "Algo não confere. Revise os campos.",
+            : r.code === "RATE"
+              ? "Muitos pedidos seguidos. Espere um minuto e tente de novo."
+              : "Algo não confere. Revise os campos.",
         );
         return;
       }

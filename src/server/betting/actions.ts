@@ -11,6 +11,7 @@ import { ensureExoticSelection, type ExoticResult } from "./exotic";
 import type { Block } from "@/server/domain/responsible/limits";
 import { notifyBlock, responsibleGuard } from "@/server/responsible/responsible";
 import { placeBets, type PlaceResult } from "./place";
+import { hit, requestIp, RULES } from "@/server/security/rate-limit";
 
 const cents = z.number().int().positive().max(100_000_000);
 const odd = z.number().int().min(1000).max(10_000_000);
@@ -35,13 +36,14 @@ const schema = z.object({
 });
 
 export type PlaceBetInput = z.input<typeof schema>;
-export type PlaceBetResult = PlaceResult | { ok: false; code: "AUTH" | "INVALID" };
+export type PlaceBetResult = PlaceResult | { ok: false; code: "AUTH" | "INVALID" | "RATE" };
 
 export async function placeBetAction(raw: unknown): Promise<PlaceBetResult> {
   const parsed = schema.safeParse(raw);
   if (!parsed.success) return { ok: false, code: "INVALID" };
   const session = await getSession();
   if (!session) return { ok: false, code: "AUTH" };
+  if (!(await hit(prisma, `bet:${session.user.id}`, RULES.bet))) return { ok: false, code: "RATE" };
   const { bet, ...rest } = parsed.data;
   const now = new Date();
   const result = await placeBets(
@@ -69,13 +71,17 @@ const cashOutSchema = z.object({
   seenValueCents: cents,
 });
 
-export type CashOutActionResult = CashOutResult | { ok: false; code: "AUTH" | "INVALID" };
+export type CashOutActionResult =
+  | CashOutResult
+  | { ok: false; code: "AUTH" | "INVALID" | "RATE" };
 
 export async function cashOutAction(raw: unknown): Promise<CashOutActionResult> {
   const parsed = cashOutSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, code: "INVALID" };
   const session = await getSession();
   if (!session) return { ok: false, code: "AUTH" };
+  if (!(await hit(prisma, `cashout:${session.user.id}`, RULES.cashOut)))
+    return { ok: false, code: "RATE" };
   const result = await cashOut(prisma, session.user.id, parsed.data);
   if (result.ok) refresh();
   return result;
@@ -87,9 +93,16 @@ const exoticSchema = z.object({
   numbers: z.array(z.number().int().min(1).max(40)).min(2).max(3),
 });
 
-/** Monta a seleção de exata/trifeta (cria se for a primeira vez). Não precisa de conta: só cota. */
-export async function exoticSelectionAction(raw: unknown): Promise<ExoticResult> {
+/**
+ * Monta a seleção de exata/trifeta (cria se for a primeira vez). Não precisa de conta (só cota), mas
+ * grava no banco: por isso o limite por IP, para ninguém encher a tabela de combinações.
+ */
+export async function exoticSelectionAction(
+  raw: unknown,
+): Promise<ExoticResult | { ok: false; code: "RATE" }> {
   const parsed = exoticSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, code: "INVALID" };
+  if (!(await hit(prisma, `exotic:${await requestIp()}`, RULES.exotic)))
+    return { ok: false, code: "RATE" };
   return ensureExoticSelection(prisma, parsed.data, new Date());
 }

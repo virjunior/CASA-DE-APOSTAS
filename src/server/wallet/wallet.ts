@@ -26,6 +26,17 @@ export type EntryInput = {
 };
 
 /**
+ * Trava a carteira até o fim da transação e devolve o id (ou null). Quem confere um limite somando o que já
+ * aconteceu (depósito, perda, valor apostado) precisa disto ANTES de somar: sem a trava, dois pedidos juntos
+ * leem o mesmo uso, os dois cabem no limite e os dois passam.
+ */
+export async function lockWallet(tx: Tx, userId: string): Promise<string | null> {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "Wallet" WHERE "userId" = ${userId} FOR UPDATE`;
+  return rows[0]?.id ?? null;
+}
+
+/**
  * Move saldo e grava o lançamento. Precisa rodar dentro de `$transaction`: o UPDATE trava a linha da carteira até o
  * fim da transação, então duas saídas simultâneas não passam juntas pelo teste de saldo.
  */

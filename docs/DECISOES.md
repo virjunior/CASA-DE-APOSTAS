@@ -284,3 +284,29 @@ Substitui a fórmula da D18. Saiu da revisão de lógica da fase 16.
 - **Valor:** stake × Π (odd feita × 10000 / (odd atual × (10000 + margem))) nas pernas pendentes. A odd atual já carrega a margem; sem tirá-la, o cash out imediato devolvia 100% e dava lucro garantido em odds que subiam. Agora o cash out imediato devolve ~94% (margem de 6%).
 - **Parcial:** só 25%, 50%, 75% e 100% (`CASHOUT_FRACTIONS_BPS`), conferido no domínio e no zod da action. Antes qualquer fração era aceita, e frações de 1 bp arredondavam a favor do apostador. Pagamento = floor(valor × fração fechada / restante).
 - **Landing sem prefetch:** os `Link` da landing usam `prefetch={false}`. No E2E em paralelo, a rajada de prefetch RSC da "/" travava o banco do `prisma dev` (serial) e derrubava testes por tempo; em produção poupa o banco do mesmo jeito.
+
+## D28 — Segurança da fase 16: headers, limites de requisição e trava da carteira (12/12/2026)
+
+Saiu da revisão de segurança e de lógica da fase 16.
+
+- **CSP sem nonce** (`next.config.ts`): com `cacheComponents` (PPR) o shell estático não recebe nonce, então o
+  script inline precisa de `'unsafe-inline'` — é o caminho "Without Nonces" do guia do Next. Tudo é de mesma
+  origem (as APIs de odds e futebol só são chamadas no servidor). Junto: `frame-ancestors 'none'`, nosniff,
+  Referrer-Policy, Permissions-Policy, HSTS só em produção e `poweredByHeader: false`.
+- **Rate limit no banco**, tabela `RateLimit` (a mesma do Better Auth, com `storage: "database"`): na Vercel cada
+  instância tem a própria memória. As server actions usam `hit()` em `src/server/security/rate-limit.ts`, um
+  único UPSERT atômico, janela fixa, chave com prefixo `app:`. Por usuário: aposta 30/min, cash out 20/min,
+  favorito 60/min, depósito e limites 10/min, admin 60/min. Por IP: exata/trifeta 60/min (não exige conta e
+  grava no banco) e conexões novas do SSE 30/min em produção (600 no dev, porque o E2E usa o mesmo localhost).
+- **Cadastro:** 5 por hora por IP em produção; no dev fica a regra embutida do Better Auth (3 a cada 10 s), porque
+  o E2E cria dezenas de contas. Um `customRules` condicional (`isProd ? {...} : {}`) derruba a inferência do
+  campo `role` na sessão: o objeto fica sempre presente, só os valores mudam.
+- **+18 no servidor:** hook `before` do Better Auth recusa `/sign-up/email` sem `adult: true` (código
+  `ADULT_REQUIRED`). Cadastro pelo Google não passa por esse hook: fica como limitação conhecida da demo
+  (o Google só entra com as chaves no `.env`).
+- **Trava da carteira** (`lockWallet`, `SELECT … FOR UPDATE`) antes de conferir limite de jogo responsável na
+  aposta e no depósito: os limites somam o que já aconteceu, e sem a trava dois pedidos juntos liam o mesmo uso.
+- **Aceito, sem mudança:** a mensagem "já existe uma conta com este e-mail" revela cadastro. Esconder exigiria
+  verificação por e-mail (envio de e-mail), fora do escopo de uma demo; o login não revela. A chave da Odds API
+  vai na URL porque a API não aceita cabeçalho; os erros mascaram `apiKey=` e os logs mostram só nome e
+  mensagem do erro, nunca o objeto.

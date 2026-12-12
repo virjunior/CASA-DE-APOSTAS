@@ -57,6 +57,7 @@ const QUICK = [1000, 2000, 5000, 10_000];
 
 const ERRORS: Record<string, string> = {
   AUTH: "Entre na sua conta para apostar.",
+  RATE: "Muitos pedidos seguidos. Espere um minuto e tente de novo.",
   INVALID: "Algo no bilhete não confere. Revise e tente de novo.",
   INSUFFICIENT_FUNDS: "Saldo insuficiente para este valor.",
   CLOSED: "Uma ou mais seleções fecharam. Remova-as para continuar.",

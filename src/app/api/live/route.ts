@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { prisma } from "@/server/db/prisma";
 import { eventStatusAt, type LiveStatus } from "@/server/domain/events/status";
 import { currentMarketOdds, liveViewFor, type LiveView } from "@/server/live/live";
+import { hit, ipFrom, RULES } from "@/server/security/rate-limit";
 
 export type LiveEventPayload = {
   status: LiveStatus;
@@ -21,6 +22,14 @@ const LIFETIME_MS = 55_000;
  * mudou), então uma reconexão não perde nada.
  */
 export async function GET(req: NextRequest) {
+  // Cada conexão vive 55 s e recarrega do banco a cada 20 s: sem limite, um script abre centenas.
+  // O navegador reconecta ~1×/min por aba, então 30 conexões novas por minuto sobram para uso real.
+  if (!(await hit(prisma, `live:${ipFrom(req.headers)}`, RULES.live))) {
+    return new Response("Muitas conexões. Tente de novo em um minuto.", {
+      status: 429,
+      headers: { "Retry-After": "60" },
+    });
+  }
   const ids = (req.nextUrl.searchParams.get("ids") ?? "")
     .split(",")
     .filter((s) => /^[\w-]{1,64}$/.test(s))

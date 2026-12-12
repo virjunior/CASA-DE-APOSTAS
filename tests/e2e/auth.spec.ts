@@ -69,6 +69,15 @@ test.describe("conta", () => {
     await expect(page.getByText("Confirme que tem 18 anos ou mais.")).toBeVisible();
   });
 
+  test("cadastro direto na API sem confirmar +18 é recusado", async ({ request, baseURL }, info) => {
+    const res = await request.post("/api/auth/sign-up/email", {
+      data: { name: "Sem idade", email: uniqueEmail(`menor-${info.project.name}`), password },
+      headers: { origin: baseURL!, "x-forwarded-for": ip },
+    });
+    expect(res.status()).toBe(400);
+    expect((await res.json()).code).toBe("ADULT_REQUIRED");
+  });
+
   test("e-mail repetido é recusado com mensagem clara", async ({
     page,
     request,
@@ -76,7 +85,7 @@ test.describe("conta", () => {
   }, info) => {
     const email = uniqueEmail(`dup-${info.project.name}`);
     const res = await request.post("/api/auth/sign-up/email", {
-      data: { name: "Primeira", email, password },
+      data: { name: "Primeira", email, password, adult: true },
       headers: { origin: baseURL!, "x-forwarded-for": ip },
     });
     expect(res.ok()).toBe(true);

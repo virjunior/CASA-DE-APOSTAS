@@ -13,6 +13,7 @@ import {
   selfExclude,
   type DepositResult,
 } from "./responsible";
+import { hit, RULES } from "@/server/security/rate-limit";
 
 const amount = z.number().int().positive().max(100_000_000).nullable();
 
@@ -33,13 +34,15 @@ const limitsSchema = z.object({
 
 export type SaveLimitsActionResult =
   | { ok: true; pending: Partial<Limits> | null; pendingFrom: string | null }
-  | { ok: false; code: "AUTH" | "INVALID" };
+  | { ok: false; code: "AUTH" | "INVALID" | "RATE" };
 
 export async function saveLimitsAction(raw: unknown): Promise<SaveLimitsActionResult> {
   const parsed = limitsSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, code: "INVALID" };
   const session = await getSession();
   if (!session) return { ok: false, code: "AUTH" };
+  if (!(await hit(prisma, `limits:${session.user.id}`, RULES.limits)))
+    return { ok: false, code: "RATE" };
   const r = await saveLimits(prisma, session.user.id, parsed.data, new Date());
   refresh();
   return { ok: true, pending: r.pending, pendingFrom: r.pendingFrom?.toISOString() ?? null };
@@ -75,11 +78,13 @@ const depositSchema = z.object({
 
 export async function depositDemoAction(
   raw: unknown,
-): Promise<DepositResult | { ok: false; code: "AUTH" | "INVALID"; message: string }> {
+): Promise<DepositResult | { ok: false; code: "AUTH" | "INVALID" | "RATE"; message: string }> {
   const parsed = depositSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, code: "INVALID", message: "Valor inválido." };
   const session = await getSession();
   if (!session) return { ok: false, code: "AUTH", message: "Entre na sua conta." };
+  if (!(await hit(prisma, `wallet:${session.user.id}`, RULES.wallet)))
+    return { ok: false, code: "RATE", message: "Muitos pedidos seguidos. Espere um minuto." };
   const r = await depositDemo(prisma, session.user.id, parsed.data.amountCents, new Date());
   refresh();
   return r;

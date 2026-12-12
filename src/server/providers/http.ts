@@ -18,7 +18,9 @@ export async function getJson<T>(
     if (!res.ok) return { ok: false, error: `HTTP ${res.status}`, headers: res.headers };
     return { ok: true, data: (await res.json()) as T, headers: res.headers };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.name + ": " + e.message : "falha de rede" };
+    // A chave da Odds API vai na URL (a API não aceita cabeçalho); a mensagem não pode levá-la adiante.
+    const msg = e instanceof Error ? e.name + ": " + e.message : "falha de rede";
+    return { ok: false, error: msg.replace(/apiKey=[^&\s]+/gi, "apiKey=***") };
   }
 }
 

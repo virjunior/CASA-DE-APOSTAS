@@ -49,6 +49,7 @@ export function authErrorMessage(
   if (code === "INVALID_EMAIL_OR_PASSWORD") return "E-mail ou senha não conferem.";
   if (code === "PASSWORD_TOO_SHORT") return "A senha precisa de pelo menos 8 caracteres.";
   if (code === "PASSWORD_TOO_LONG") return "Use até 128 caracteres na senha.";
+  if (code === "ADULT_REQUIRED") return "Confirme que tem 18 anos ou mais.";
   if (code === "INVALID_EMAIL") return "Confira o e-mail: falta algo no endereço.";
   return "Não deu para concluir agora. Tente de novo em instantes.";
 }

@@ -4,6 +4,7 @@
  */
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { prisma } from "@/server/db/prisma";
 import { openWallet } from "@/server/wallet/wallet";
@@ -11,6 +12,17 @@ import { openWallet } from "@/server/wallet/wallet";
 const googleId = process.env.GOOGLE_CLIENT_ID;
 const googleSecret = process.env.GOOGLE_CLIENT_SECRET;
 export const googleEnabled = Boolean(googleId && googleSecret);
+const isProd = process.env.NODE_ENV === "production";
+
+/** A caixa de +18 é conferida aqui também: o formulário sozinho não segura um POST direto na API. */
+const requireAdult = createAuthMiddleware(async (ctx) => {
+  if (ctx.path === "/sign-up/email" && (ctx.body as { adult?: unknown } | undefined)?.adult !== true) {
+    throw new APIError("BAD_REQUEST", {
+      code: "ADULT_REQUIRED",
+      message: "Confirme que tem 18 anos ou mais.",
+    });
+  }
+});
 
 export const auth = betterAuth({
   appName: "Crava Bet",
@@ -29,8 +41,20 @@ export const auth = betterAuth({
       role: { type: "string", required: false, defaultValue: "USER", input: false },
     },
   },
-  // Ligado também no dev, para o limite de tentativas poder ser visto e testado.
-  rateLimit: { enabled: true, window: 60, max: 100 },
+  // Ligado também no dev, para o limite de tentativas poder ser visto e testado. No banco, porque na
+  // Vercel cada instância tem a própria memória. Login e troca de senha já têm a regra embutida
+  // (3 a cada 10 s por IP). O cadastro ganha uma mais dura só em produção: o E2E cria dezenas de
+  // contas do mesmo IP.
+  rateLimit: {
+    enabled: true,
+    window: 60,
+    max: 100,
+    storage: "database",
+    // Fora de produção fica igual à regra embutida (3 a cada 10 s). Objeto sempre presente: um
+    // `customRules` condicional derruba a inferência do campo `role` na sessão.
+    customRules: { "/sign-up/*": isProd ? { window: 3600, max: 5 } : { window: 10, max: 3 } },
+  },
+  hooks: { before: requireAdult },
   databaseHooks: {
     user: {
       create: {
