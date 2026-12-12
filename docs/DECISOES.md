@@ -245,3 +245,21 @@ escada (passo 0,01 até 10, depois 0,05, 0,5, 1, 5), nunca a favor do apostador.
 - **Forma e confronto ficam na mesma competição** e excluem o próprio jogo. A letra (V/E/D) informa; a cor só
   reforça, e cada quadradinho tem o placar no texto para leitor de tela.
 - Rodapé novo no site com "Como funcionam as odds" e "Jogo responsável".
+
+## D25 — Landing: movimento só onde cabe, carregado depois da pintura (11/12/2026)
+
+- **Herói no shell estático** (PPR): título, texto e botões saem no HTML; o quadro "Agora no PULSO" vem por streaming.
+- **Abertura (batimento + cortina + SplitText) só na 1ª visita da sessão, em tela ≥ 768 px com mouse e sem
+  reduced-motion.** Um script inline marca `html[data-intro]` antes da pintura; o CSS esconde a cortina sozinho
+  em 3 s se o JS falhar; clique ou tecla pulam. O resto do herói só sobe (sem opacidade), para não atrasar o LCP.
+  O script usa o `InlineScript` (padrão da doc do Next) para o React não avisar de `<script>` no cliente.
+- **GSAP, SplitText e Lenis por import dinâmico**; Lenis e cursor magnético só com ponteiro fino e sem
+  reduced-motion. Licenças conferidas: GSAP 3.15 grátis inclusive plugins; Lenis, three e R3F MIT.
+- **Campo 3D (R3F, pontos com shader que pulsa a 1,1 s e sobe com o mouse)** só em tela ≥ 768 px, ponteiro fino,
+  sem reduced-motion e com WebGL2 de GPU real (`failIfMajorPerformanceCaveat` e renderer sem SwiftShader/llvmpipe).
+  Entra no `requestIdleCallback` e pausa fora da tela. Senão, fica o campo em SVG.
+- **E2E desktop roda com `--disable-webgl`:** quatro navegadores sem cabeça com o 3D disputavam a GPU e o "Sair"
+  passava de 5 s. Com GPU de verdade, o mesmo fluxo leva < 1 s.
+- **Lighthouse (build de produção, localhost, Kaspersky bloqueado):** desktop 97; celular simulado 85–88
+  (LCP simulado 3,5 s; o observado é igual ao FCP, 0,6 s); acessibilidade 100; SEO 100. Boas práticas 81–82 só por
+  falta de HTTPS em localhost. A meta ≥ 90 no celular fica para conferir no site publicado (fase 17).

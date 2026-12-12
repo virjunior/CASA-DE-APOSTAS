@@ -15,7 +15,12 @@ export default defineConfig({
   globalTeardown: "./tests/e2e/global-teardown.ts",
   use: { baseURL: BASE_URL, trace: "on-first-retry" },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    // Sem WebGL no desktop: quatro navegadores sem cabeça rodando o campo 3D da landing disputam a GPU e atrasam
+    // as outras telas (o "Sair" passava de 5 s). O 3D é enfeite e já cai para o SVG quando não há WebGL.
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"], launchOptions: { args: ["--disable-webgl"] } },
+    },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {

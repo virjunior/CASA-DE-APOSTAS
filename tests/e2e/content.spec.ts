@@ -4,7 +4,10 @@ import { expectNoAxeViolations } from "./helpers";
 test.describe("conteúdo", () => {
   test("calculadora de odds converte, calcula retorno e margem", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("link", { name: "Como funcionam as odds" }).click();
+    await page
+      .getByRole("contentinfo")
+      .getByRole("link", { name: "Como funcionam as odds" })
+      .click();
     await expect(
       page.getByRole("heading", { level: 1, name: "Como funcionam as odds" }),
     ).toBeVisible();
@@ -40,7 +43,8 @@ test.describe("conteúdo", () => {
     await page.locator("section[aria-labelledby=next] a[href^='/evento/']").first().click();
     await expect(page).toHaveURL(/\/evento\//);
     const stats = page.getByRole("region", { name: "Estatísticas" });
-    await expect(stats.getByText("Forma (últimos 5)")).toBeVisible();
+    // A página do evento faz streaming; com 4 workers em paralelo pode passar de 5 s.
+    await expect(stats.getByText("Forma (últimos 5)")).toBeVisible({ timeout: 20_000 });
     await expect(stats.getByRole("list", { name: /^Últimos jogos de / }).first()).toBeVisible();
     await expect(stats.getByText("Confronto direto")).toBeVisible();
     await expectNoAxeViolations(page);

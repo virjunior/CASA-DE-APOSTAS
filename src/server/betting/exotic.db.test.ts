@@ -40,7 +40,9 @@ describe.skipIf(!hasDb)("exata e trifeta (banco)", () => {
     });
     if (!ev) {
       // O catálogo do banco de dev anda com o relógio: depois de um dia sem `pnpm db:seed`, não sobra páreo futuro.
-      console.warn("exotic.db.test: nenhum páreo futuro no banco; rode `pnpm db:seed` para testar.");
+      console.warn(
+        "exotic.db.test: nenhum páreo futuro no banco; rode `pnpm db:seed` para testar.",
+      );
       return;
     }
     eventId = ev.id;

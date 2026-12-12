@@ -244,3 +244,15 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Abertura da landing (landing-intro.tsx): só aparece com html[data-intro], posto por um script inline antes da
+   primeira pintura. Se o JS falhar, some sozinha em 3 s para nunca prender a página. */
+html[data-intro] .intro-overlay {
+  display: flex;
+  animation: intro-failsafe 0s linear 3s forwards;
+}
+@keyframes intro-failsafe {
+  to {
+    visibility: hidden;
+  }
+}
