@@ -80,7 +80,7 @@ describe.skipIf(!hasDb)("carteira (banco)", () => {
     const wallet = await w.openWallet(prisma, userId); // 700,00 neste ponto
     const results = await Promise.allSettled(
       Array.from({ length: 8 }, () =>
-        // Folga de espera: o Postgres local do `prisma dev` serializa conexões, e 8 transações juntas
+        // Folga de espera: 8 transações disputando a mesma carteira esperam a trava da linha uma da outra, e juntas
         // chegaram a estourar o maxWait padrão (2 s) com a suíte inteira rodando em paralelo.
         prisma.$transaction(
           (tx) => w.postEntry(tx, { walletId: wallet.id, type: "STAKE", amountCents: -15_000 }),

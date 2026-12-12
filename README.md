@@ -10,7 +10,7 @@ Requer Node 20.19+ e pnpm.
 ```bash
 cp .env.example .env
 pnpm install
-pnpm db:up        # Postgres local do Prisma, sem Docker
+pnpm db:up        # Postgres local (embedded-postgres), sem Docker
 pnpm db:migrate
 pnpm db:seed
 pnpm dev

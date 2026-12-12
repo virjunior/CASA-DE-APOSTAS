@@ -24,7 +24,7 @@ Contexto do projeto para retomar entre sessões. Regras gerais de comportamento 
 
 ## Stack
 
-Next.js 16 App Router + TS estrito · Tailwind 4 + shadcn/ui (Radix) customizado · PostgreSQL + Prisma 7 (`prisma dev` no dev, Neon no deploy — D09) ·
+Next.js 16 App Router + TS estrito · Tailwind 4 + shadcn/ui (Radix) customizado · PostgreSQL + Prisma 7 (`embedded-postgres` no dev, Neon no deploy — D33) ·
 Better Auth · Zod · TanStack Query · SSE · Vitest + Playwright · Vercel · Motion · GSAP/Lenis/R3F só na landing.
 
 ## Design (direção Crava Bet)
@@ -34,14 +34,16 @@ AA obrigatório (4,5:1 texto, 3:1 borda/ícone), foco visível, `prefers-reduced
 
 ## Comandos
 
-`pnpm db:up` (Postgres local, servidor `pulso`, porta 51214) · `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` ·
+`pnpm db:up` (Postgres 17 local em `.pgdata/`, porta 54320; `db:down`, `db:status`) · `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` ·
 `pnpm e2e` · `pnpm format` · `pnpm db:migrate` · `pnpm db:seed` · `pnpm db:studio` · `pnpm db:down` · `pnpm db:markets` · `pnpm db:admin <email>`.
 Primeira vez: `cp .env.example .env` → `pnpm install` → `pnpm db:up` → `pnpm db:migrate` → `pnpm db:seed`.
 
 ## Armadilhas conhecidas
 
 - **Pasta com espaço:** `npx prisma` quebra em "CASA DE APOSTAS". Usar sempre `pnpm exec` ou os scripts.
-- **Banco-sombra do `prisma dev`:** a 2ª migração falha com "relation already exists" sem `SHADOW_DATABASE_URL` (porta 51215, já no `.env.example`).
+- **Banco-sombra:** a 2ª migração falha com "relation already exists" sem `SHADOW_DATABASE_URL` (banco `crava_shadow`, criado pelo `db:up`, já no `.env.example`).
+- **`pnpm db:up` sobe o banco em segundo plano** com o `pg_ctl`; ele continua rodando depois de fechar o terminal. Desligar com `pnpm db:down`. Log em `.pgdata/server.log`.
+- **E2E: importar `test`/`expect` de `./fixtures`**, não de `@playwright/test`: o `goto` de lá espera o streaming acabar (cópias ocultas `div hidden#S:n` quebram o modo estrito). Bilhete: `openSlip` de `helpers.ts`. Jogo com horário controlado: `scripts/e2e-fixture.mts`.
 - **`prisma migrate dev` não roda sem terminal interativo:** gerar o SQL com `pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script` numa pasta nova de `prisma/migrations/` e aplicar com `pnpm exec prisma migrate deploy`. Depois, reiniciar o `pnpm dev` (ele segura o client velho).
 - **Prisma 7 não gera o client no `migrate dev`:** rodar `prisma generate` (já roda no `postinstall`). Client em `src/generated/prisma` (fora do git); importar de `@/generated/prisma/client`.
 - **pnpm 12 bloqueia scripts de build:** liberar em `pnpm-workspace.yaml` → `allowBuilds`.

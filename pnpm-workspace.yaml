@@ -4,3 +4,4 @@ allowBuilds:
   prisma: true
   "@prisma/engines": true
   esbuild: true
+  "@embedded-postgres/windows-x64": true

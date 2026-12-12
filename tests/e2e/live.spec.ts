@@ -1,8 +1,13 @@
-import { expect, test, type Page } from "@playwright/test";
-import { expectNoAxeViolations } from "./helpers";
+import { expect, test, type Page } from "./fixtures";
+import { expectNoAxeViolations, freshIp } from "./helpers";
 
-/** A lista vem em streaming: espera aparecer uma linha ou o aviso de lista vazia antes de contar. */
+/**
+ * A lista vem em streaming: espera aparecer uma linha ou o aviso de lista vazia antes de contar.
+ * IP próprio: o SSE aceita 30 conexões novas por minuto por IP em produção, e a suíte inteira (toda página com jogo
+ * ao vivo abre uma) passa disso; sem isto este teste recebia 429 no fim da rodada.
+ */
 async function liveRows(page: Page) {
+  await freshIp(page.context());
   await page.goto("/ao-vivo");
   await expect(
     page.getByTestId("event-row").or(page.getByText("Nenhum jogo rolando")).first(),

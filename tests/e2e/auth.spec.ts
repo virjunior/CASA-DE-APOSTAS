@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 const password = "senha-de-teste-123";
 // O Next tem um role="alert" próprio (anunciador de rotas), sempre vazio: o filtro pega só o nosso.

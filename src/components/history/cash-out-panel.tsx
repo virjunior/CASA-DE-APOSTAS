@@ -12,6 +12,7 @@ import {
   partialCashOut,
   type CashOutBet,
 } from "@/server/domain/betting/cashout";
+import { usePageAnnounce } from "./page-announcer";
 
 type Props = {
   betId: string;
@@ -51,6 +52,7 @@ export function CashOutPanel({ betId, bet, legs }: Props) {
   const [fraction, setFraction] = useState<number>(10_000);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const announce = usePageAnnounce();
   // Abrir e fechar troca o que está na tela: o foco vai junto, senão cai no <body>.
   const openBtn = useRef<HTMLButtonElement>(null);
   const fieldset = useRef<HTMLFieldSetElement>(null);
@@ -81,9 +83,12 @@ export function CashOutPanel({ betId, bet, legs }: Props) {
       setMessage(null);
       const r = await cashOutAction({ betId, fractionBps: fraction, seenValueCents: value });
       if (r.ok) {
-        focusTo.current = "status";
+        const text = `Encerrado: ${formatCredits(r.amountCents)} créditos voltaram para o saldo.`;
         setOpen(false);
-        setMessage(`Encerrado: ${formatCredits(r.amountCents)} créditos voltaram para o saldo.`);
+        // Encerrar tudo tira o cartão de "Em aberto": a mensagem vai para o topo da página, que continua lá.
+        if (fraction === 10_000 && announce) return announce(text);
+        focusTo.current = "status";
+        setMessage(text);
       } else if (r.code === "VALUE_CHANGED") {
         setMessage(
           r.valueCents === null

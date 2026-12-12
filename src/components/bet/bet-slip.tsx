@@ -103,23 +103,31 @@ export function BetSlip({
   const ids = useId();
   // Foco depois que um item some (remover, limpar, apostar): sem isso ele cai no <body>.
   const root = useRef<HTMLDivElement>(null);
-  const focusNext = useRef<number | "top" | null>(null);
+  // `count`: quantas seleções o bilhete terá quando o pedido valer. Um efeito de uma renderização anterior (odd ao
+  // vivo, por exemplo) pode rodar no começo do clique seguinte, antes da remoção: sem a conferência, ele gastava o
+  // pedido focando o próprio botão clicado, e quando o bilhete esvaziava o foco caía no <body> (~1 em 24 no E2E).
+  const focusNext = useRef<{ at: number | "top"; count: number } | null>(null);
   useEffect(() => {
     const want = focusNext.current;
-    if (want === null || !root.current) return;
+    if (want === null || !root.current || slip.length > want.count) return;
     focusNext.current = null;
+    // Menor que o esperado: outra aba mexeu no bilhete ao mesmo tempo; o pedido perde o sentido e sai.
+    if (slip.length < want.count) return;
     const removes = root.current.querySelectorAll<HTMLElement>("[data-remove]");
     const target =
-      typeof want === "number" && removes.length
-        ? removes[Math.min(want, removes.length - 1)]
+      typeof want.at === "number" && removes.length
+        ? removes[Math.min(want.at, removes.length - 1)]
         : root.current.querySelector<HTMLElement>("[data-slip-top]");
     target?.focus();
   });
   const remove = (selectionId: string) => {
-    focusNext.current = Math.max(
-      0,
-      slip.findIndex((s) => s.selectionId === selectionId),
-    );
+    focusNext.current = {
+      at: Math.max(
+        0,
+        slip.findIndex((s) => s.selectionId === selectionId),
+      ),
+      count: slip.length - 1,
+    };
     removeSelection(selectionId);
   };
 
@@ -256,7 +264,7 @@ export function BetSlip({
         ret: res.potentialReturnCents,
         count: res.betIds.length,
       });
-      focusNext.current = "top";
+      focusNext.current = { at: "top", count: 0 };
       clearSlip();
       setStakes({});
       onPlaced?.();
@@ -350,7 +358,7 @@ export function BetSlip({
         <button
           type="button"
           onClick={() => {
-            focusNext.current = "top";
+            focusNext.current = { at: "top", count: 0 };
             clearSlip();
           }}
           aria-label="Limpar o bilhete"

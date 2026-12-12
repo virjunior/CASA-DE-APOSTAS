@@ -13,6 +13,9 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "src/generated/**",
+    // Relatório gerado pelo `pnpm test:coverage` e o cluster do Postgres local.
+    "coverage/**",
+    ".pgdata/**",
   ]),
 ]);
 

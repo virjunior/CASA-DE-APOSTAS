@@ -14,7 +14,7 @@ Decisões e o motivo de cada uma: [DECISOES.md](DECISOES.md).
 
 | # | Fase | Pronto quando | Status |
 |---|---|---|---|
-| 0 | **Fundação:** Next (TS strict), Tailwind, shadcn, ESLint/Prettier, Vitest, Playwright, Postgres local (`prisma dev`, D09), Prisma, `.env.example`, gitleaks ok | `dev`, `test`, `e2e` (1 smoke) e `db:migrate` rodam limpos | ✅ 11/12/2026 · d9bbb71 |
+| 0 | **Fundação:** Next (TS strict), Tailwind, shadcn, ESLint/Prettier, Vitest, Playwright, Postgres local (`prisma dev`, D09; hoje `embedded-postgres`, D33), Prisma, `.env.example`, gitleaks ok | `dev`, `test`, `e2e` (1 smoke) e `db:migrate` rodam limpos | ✅ 11/12/2026 · d9bbb71 |
 | 1 | **Marca + design system:** logo SVG, tokens, fontes, tema escuro/claro, `/design-system` | página mostra cores, tipos, espaços, raios, sombras, easing, componentes base; contraste medido e anotado | ✅ 11/12/2026 · 7dc787d |
 | 2 | **Schema completo + seed rico + motor de odds** (prob→margem→odd, remoção de margem) | `db:seed` cria todos os esportes/ligas; testes do motor passam | ✅ 11/12/2026 · 5960f25 |
 | 3 | **Auth** (e-mail/senha + Google, Better Auth) + carteira 1.000 créditos + ledger + banner demo | cadastro→login→saldo 1.000; teste de transação de carteira | ✅ 11/12/2026 · 705d50f |
@@ -258,12 +258,14 @@ o `.gitignore`).
 ## Fase 16: onde parou (12/12/2026)
 
 Feito: 3 revisões (lógica, segurança, a11y) e todos os achados delas: cash out (D27, `35d795d`), segurança e corridas
-de saldo (D28, `722ca2d`), acessibilidade e limite de sessão por atividade (D29). Lint, typecheck, unit (285) e E2E
-(98 ok, 2 pulados) verdes.
+de saldo (D28, `722ca2d`), acessibilidade e limite de sessão por atividade (D29).
+**E2E da jornada completa** e banco local trocado pelo `embedded-postgres` (D33, D34): o erro 08P01 era o `prisma dev`
+atendendo uma conexão por vez. Com a suíte 4× mais rápida apareceram 2 bugs reais (foco do bilhete ao remover a última
+seleção; confirmação do cash out total sumindo com o cartão), corrigidos. Lint, typecheck, unit (328) e E2E (106 ok,
+2 pulados) verdes 3 vezes seguidas.
 
 Falta:
-- E2E da jornada completa (cadastro → múltipla → ao vivo → cash out → liquidação → extrato).
 - Lighthouse. Começar por `/esportes/futebol`: 385 KB de HTML e ~0,55 s de CPU por render (D29).
-- Catálogo rolante para o banco de dev não envelhecer; erro 08P01 de prepared statement.
+- Catálogo rolante para o banco de dev não envelhecer.
 - Checagem de +18 no cadastro pelo Google (`pnpm audit` já feito, limpo).
 - Conferir as telas no navegador.

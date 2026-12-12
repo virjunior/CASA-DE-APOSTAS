@@ -43,7 +43,7 @@ Preloader, 3D, cursor magnético, Lenis e GSAP só na landing e nas páginas ins
 A área de apostas usa só Motion e microinterações; nada que atrase uma aposta. Lottie para vitória/carregamento;
 corrida de cavalos em SVG + Motion (mais controle sobre posição real de cada cavalo do que um arquivo Rive).
 
-## D09 — Postgres local com `prisma dev`, sem Docker (11/12/2026)
+## D09 — Postgres local com `prisma dev`, sem Docker (11/12/2026) — substituída pela D33
 **Escolhida pelo usuário.** A máquina não tem Docker; instalar o Docker Desktop (WSL2, alguns GB, reinício) só para o banco
 local não compensa. O Prisma 7 traz `prisma dev`: um Postgres local (PGlite) que sobe com um comando, sem instalar nada.
 `pnpm db:up` sobe o servidor `pulso` na porta 51214. Deploy continua no Neon (D07).
@@ -97,7 +97,7 @@ escada (passo 0,01 até 10, depois 0,05, 0,5, 1, 5), nunca a favor do apostador.
   gravada no seed. O catálogo não envelhece entre um seed e outro.
 - **Bilhete no localStorage** com `useSyncExternalStore` e evento `storage`: abas abertas juntas ficam em sincronia
   e uma não apaga o que a outra gravou (lição do Treino em Dia). Uma seleção por mercado.
-- **Pool do Prisma = 1 no `prisma dev`:** o PGlite fechava conexões ("Server has closed the connection") com os E2E em
+- **Pool do Prisma = 1 no `prisma dev`** (desfeito na D33): o PGlite fechava conexões ("Server has closed the connection") com os E2E em
   paralelo. No Neon vale 10. `DATABASE_POOL_MAX` sobrescreve.
 - **`usePathname` dentro de `<Suspense>`:** com `cacheComponents`, rota dinâmica exige; o fallback é a mesma barra sem destaque.
 
@@ -404,3 +404,38 @@ Saiu da revisão de acessibilidade e da revisão de lógica da fase 16.
 - **Cartas com face branca nos dois temas** (borda `neutral-500`, 3:1 no branco), naipe vermelho em `red-700`
   (texto AA no branco); cada carta é `role=img` com o nome em português ("Ás de ouros").
 
+
+## D33 — Postgres local de verdade com `embedded-postgres` (substitui a D09) (12/12/2026)
+**Escolhida pelo usuário.** O `prisma dev` (D09) **atende uma conexão por vez** (doc do Prisma). Com o site e um script
+de teste no banco ao mesmo tempo, as consultas se misturavam: erros 08P01/26000 de prepared statement e E2E travado
+por minutos. Era a causa dos erros "08P01" pendentes da fase 16 e do pool de 1 conexão da D14.
+- **`embedded-postgres` 17.9** (código MIT, binários Apache 2.0, do projeto zonky): Postgres 17 de verdade, sem Docker e
+  sem instalador; 17 para ficar na versão do Neon. `scripts/db.mts` (`pnpm db:up | db:down | db:status`): cluster em
+  `.pgdata/` (fora do git), porta 54320 só em localhost, bancos `crava` e `crava_shadow` (banco-sombra).
+- **Da biblioteca só o `initialise()` e o cliente.** O `start()` dela derruba o banco quando o script termina; subir e
+  descer é com o `pg_ctl` que vem junto. No `start`, saída do processo em `ignore`: com pipe/inherit o Node espera a
+  saída do servidor fechar e trava (Windows). `initdb` com `--encoding=UTF8 --locale=C`: no Windows ele pega WIN1252, e
+  o seed quebra no "−" dos handicaps.
+- **Pool do Prisma volta a 10** em todo lugar. Script de build liberado em `allowBuilds` (só recria symlinks; no
+  Windows a lista é vazia).
+- **Medido:** E2E completo caiu de ~5 min (com falhas por tempo) para ~1,3 min, verde 3 vezes seguidas.
+- **O banco antigo não foi migrado:** o novo nasceu do seed. Contas criadas à mão no banco do `prisma dev` ficaram lá.
+- **Descartados:** PostgreSQL instalado no Windows (serviço sempre ligado, instalação manual), manter o `prisma dev`
+  com 1 worker (lento e os erros continuavam).
+
+## D34 — E2E da jornada e o que a velocidade nova revelou (12/12/2026)
+- **Jornada completa** (`journey.spec.ts`): cadastro → múltipla → cash out de metade → ao vivo → liquidação → extrato.
+  Usa dois jogos só dela (`scripts/e2e-fixture.mts`: copia jogos futuros do seed com `details.e2e = true`) e anda o
+  relógio deles (`shift`), para a liquidação não depender da hora; o teardown apaga. O cash out vem antes do ao vivo
+  porque no jogo rolando o mercado pode estar suspenso. O resultado sai da semente: o teste aceita ganhou ou perdeu e
+  confere que o saldo fecha a conta.
+- **Bug real — foco do bilhete:** o efeito de foco roda sem dependências; um efeito atrasado de outra renderização
+  rodava no clique seguinte e gastava o pedido antes da remoção. O pedido agora leva a contagem esperada (~1 em 24 →
+  0 em 48).
+- **Bug real — cash out total:** a aposta sai de "Em aberto", o cartão some com a mensagem e o foco ia para o
+  `<body>`. Agora a confirmação vai para um aviso no topo da página (`PageAnnouncer`), com o foco.
+- **Testes, não o app:** o React deixa cada trecho de streaming num `div hidden#S:n` até pô-lo no lugar (até 7 por
+  ~1 s na roleta); o `getByTestId` achava a cópia oculta. `tests/e2e/fixtures.ts` faz `goto`/`reload` esperarem o
+  streaming acabar; todos os specs importam o `test` de lá. Também: `<title>` chega depois (axe espera por ele),
+  `openSlip` único em `helpers.ts` espera o bilhete aparecer, e o ao vivo usa IP próprio (limite de 30 conexões SSE
+  por minuto por IP em produção).

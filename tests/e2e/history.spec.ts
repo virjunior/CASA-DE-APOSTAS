@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { expectNoAxeViolations, signUp, upcomingRows } from "./helpers";
+import { expect, test, type Page } from "./fixtures";
+import { expectNoAxeViolations, openSlip, signUp, upcomingRows } from "./helpers";
 
 async function placeSingle(page: Page, stake: string) {
   await page.goto("/esportes/futebol");
@@ -8,10 +8,7 @@ async function placeSingle(page: Page, stake: string) {
     .getByRole("button", { name: /, Resultado final/ })
     .first();
   await odd.click();
-  const sheetButton = page.getByRole("button", { name: /^Bilhete ·/ });
-  const slip = (await sheetButton.isVisible())
-    ? (await sheetButton.click(), page.getByRole("dialog"))
-    : page.getByRole("complementary", { name: "Bilhete de apostas" });
+  const slip = await openSlip(page);
   await slip.getByLabel(/^Valor em/).fill(stake);
   await slip.getByRole("button", { name: `Apostar ${stake},00` }).click();
   await expect(slip.getByText("Aposta feita")).toBeVisible({ timeout: 20_000 });

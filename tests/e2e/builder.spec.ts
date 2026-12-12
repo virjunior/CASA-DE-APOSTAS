@@ -1,14 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { expectNoAxeViolations, signUp, upcomingRows } from "./helpers";
-
-async function openSlip(page: Page) {
-  const sheetButton = page.getByRole("button", { name: /^Bilhete ·/ });
-  if (await sheetButton.isVisible()) {
-    await sheetButton.click();
-    return page.getByRole("dialog");
-  }
-  return page.getByRole("complementary", { name: "Bilhete de apostas" });
-}
+import { expect, test, type Page } from "./fixtures";
+import { expectNoAxeViolations, openSlip, signUp, upcomingRows } from "./helpers";
 
 /** O cartão do mercado: a última `section` com o título (a de fora agrupa todos os mercados). */
 const market = (page: Page, title: string) =>

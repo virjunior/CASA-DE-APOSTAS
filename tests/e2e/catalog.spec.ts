@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { expectNoAxeViolations, signUp, upcomingRows } from "./helpers";
 
 test.describe("catálogo", () => {
@@ -49,10 +49,11 @@ test.describe("catálogo", () => {
 
   test("evento inexistente mostra página de não encontrado", async ({ page }) => {
     await page.goto("/evento/nao-existe");
+    // O <title> também vem no <body> (metadata por streaming do Next 16) e casa com o texto: só o que se vê.
     await expect(
       page
-        .locator("body")
         .getByText(/não encontrad/i)
+        .filter({ visible: true })
         .first(),
     ).toBeVisible();
   });

@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { expectNoAxeViolations, signUp, upcomingRows } from "./helpers";
+import { expect, test } from "./fixtures";
+import { expectNoAxeViolations, openSlip, signUp, upcomingRows } from "./helpers";
 
 test("cash out: encerra metade, depois o resto, e o saldo volta", async ({ page }) => {
   test.setTimeout(90_000); // cadastro + aposta + dois encerramentos, cada um recarregando a página
@@ -10,10 +10,7 @@ test("cash out: encerra metade, depois o resto, e o saldo volta", async ({ page 
     .getByRole("button", { name: /, Resultado final/ })
     .first()
     .click();
-  const sheetButton = page.getByRole("button", { name: /^Bilhete ·/ });
-  const slip = (await sheetButton.isVisible())
-    ? (await sheetButton.click(), page.getByRole("dialog"))
-    : page.getByRole("complementary", { name: "Bilhete de apostas" });
+  const slip = await openSlip(page);
   await slip.getByLabel(/^Valor em/).fill("20");
   await slip.getByRole("button", { name: "Apostar 20,00" }).click();
   await expect(slip.getByText("Aposta feita")).toBeVisible({ timeout: 30_000 });
@@ -41,9 +38,11 @@ test("cash out: encerra metade, depois o resto, e o saldo volta", async ({ page 
   await card.getByRole("button", { name: /Encerrar aposta/ }).click();
   await card.getByText("Tudo", { exact: true }).click();
   await card.getByRole("button", { name: "Encerrar por 9,43" }).click();
-  await expect(
-    page.getByRole("status").filter({ hasText: /Encerrado:|mudou|indisponível|Não deu/ }),
-  ).toHaveText(/Encerrado: 9,43/, { timeout: 30_000 });
+  // A aposta sai de "Em aberto" e o cartão some: a confirmação fica no topo da página, com o foco.
+  const pageStatus = page.getByTestId("page-status");
+  await expect(pageStatus).toHaveText(/Encerrado: 9,43/, { timeout: 30_000 });
+  await expect(pageStatus).toBeFocused();
+  await expect(page.getByTestId("bet-card")).toHaveCount(0);
   await expect(page.getByTestId("balance").first()).toHaveText("998,86 créditos", {
     timeout: 30_000,
   });

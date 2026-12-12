@@ -28,6 +28,8 @@ export async function signUp(page: Page, tag: string) {
 }
 
 export async function expectNoAxeViolations(page: Page) {
+  // No Next 16 o <title> chega por streaming depois do conteúdo; sem esperar, o axe às vezes acusava "document-title".
+  await expect(page).toHaveTitle(/\S/);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
@@ -39,4 +41,19 @@ export async function expectNoAxeViolations(page: Page) {
 /** Linhas de jogos que ainda não começaram: odd estável, sem suspensão do ao vivo. */
 export function upcomingRows(page: Page) {
   return page.getByTestId("event-row").filter({ hasNot: page.getByTestId("live-badge") });
+}
+
+/**
+ * O bilhete fica na coluna da direita no desktop largo e numa gaveta embaixo nas telas menores. Espera um dos dois
+ * aparecer antes de escolher: logo depois de um reload, `isVisible` dava falso no celular e o teste ia pro lado errado.
+ */
+export async function openSlip(page: Page) {
+  const sheetButton = page.getByRole("button", { name: /^Bilhete ·/ });
+  const aside = page.getByRole("complementary", { name: "Bilhete de apostas" });
+  await expect(sheetButton.or(aside).filter({ visible: true }).first()).toBeVisible();
+  if (await sheetButton.isVisible()) {
+    await sheetButton.click();
+    return page.getByRole("dialog");
+  }
+  return aside;
 }

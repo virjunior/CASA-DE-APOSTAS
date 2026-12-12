@@ -1,15 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { expectNoAxeViolations, signUp, upcomingRows } from "./helpers";
-
-/** O bilhete fica na coluna da direita no desktop largo e numa gaveta embaixo nas telas menores. */
-async function openSlip(page: Page) {
-  const sheetButton = page.getByRole("button", { name: /^Bilhete ·/ });
-  if (await sheetButton.isVisible()) {
-    await sheetButton.click();
-    return page.getByRole("dialog");
-  }
-  return page.getByRole("complementary", { name: "Bilhete de apostas" });
-}
+import { expect, test, type Page } from "./fixtures";
+import { expectNoAxeViolations, openSlip, signUp, upcomingRows } from "./helpers";
 
 async function pickHomeWins(page: Page, count: number) {
   await page.goto("/esportes/futebol");

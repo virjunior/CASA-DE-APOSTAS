@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/catalog/empty-state";
 import { PageHeading } from "@/components/catalog/page-heading";
 import { AccountTabs } from "@/components/history/account-tabs";
 import { BetCard } from "@/components/history/bet-card";
+import { PageAnnouncer } from "@/components/history/page-announcer";
 import { FilterChips, pickLimit, pickParam } from "@/components/history/filter-chips";
 import { SignInNeeded } from "@/components/history/sign-in-needed";
 import { Button } from "@/components/ui/button";
@@ -29,11 +30,13 @@ export default function Page({ searchParams }: PageProps<"/apostas">) {
     <main className="flex flex-col gap-6">
       <PageHeading title="Minhas apostas" />
       <AccountTabs active="apostas" />
-      <Suspense fallback={<HistorySkeleton />}>
-        {searchParams.then((sp) => (
-          <BetsContent search={sp} />
-        ))}
-      </Suspense>
+      <PageAnnouncer>
+        <Suspense fallback={<HistorySkeleton />}>
+          {searchParams.then((sp) => (
+            <BetsContent search={sp} />
+          ))}
+        </Suspense>
+      </PageAnnouncer>
     </main>
   );
 }

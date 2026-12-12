@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { expectNoAxeViolations, upcomingRows } from "./helpers";
 
 test("turfe: monta uma exata, vê a odd e põe no bilhete", async ({ page }) => {
