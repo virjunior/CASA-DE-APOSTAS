@@ -1,4 +1,4 @@
-# PULSO — casa de apostas de demonstração
+# Crava Bet — casa de apostas de demonstração
 
 Peça de portfólio: plataforma de apostas esportivas **só com créditos fictícios**, sem valor real.
 Plano e decisões em [docs/](docs/). README completo, com prints, na fase 17.

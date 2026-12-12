@@ -26,7 +26,7 @@ type P = PageProps<"/evento/[id]">;
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { id } = await params;
   const e = await getEvent(id, new Date(0));
-  return { title: e ? `${eventTitle(e.card)} | PULSO` : "Evento não encontrado | PULSO" };
+  return { title: e ? `${eventTitle(e.card)} | Crava Bet` : "Evento não encontrado | Crava Bet" };
 }
 
 export default function Page({ params }: P) {

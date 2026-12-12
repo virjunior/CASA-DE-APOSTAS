@@ -263,3 +263,16 @@ escada (passo 0,01 até 10, depois 0,05, 0,5, 1, 5), nunca a favor do apostador.
 - **Lighthouse (build de produção, localhost, Kaspersky bloqueado):** desktop 97; celular simulado 85–88
   (LCP simulado 3,5 s; o observado é igual ao FCP, 0,6 s); acessibilidade 100; SEO 100. Boas práticas 81–82 só por
   falta de HTTPS em localhost. A meta ≥ 90 no celular fica para conferir no site publicado (fase 17).
+
+## D26 — O nome muda de PULSO para Crava Bet (12/12/2026)
+
+- **Escolha do usuário** entre 16 nomes no tema futebol, todos pesquisados na web contra casas de apostas reais.
+  "Cravar" é acertar o placar em cheio. Descartados: "Virada Bet", que já existe (há também uma rede "Bet da
+  Virada" e o nome lembra a Mega da Virada, alvo comum de golpe); "Lance", que é o jornal Lance!; "Placar", que é
+  a revista. A busca não é exaustiva: antes de qualquer uso fora do portfólio, conferir a lista da SPA/MF.
+- **Grafia:** "Crava Bet" no texto e nos títulos; "CRAVA BET" na marca. No celular a marca mostra só "CRAVA" (o
+  link continua "Crava Bet, início"), porque o cabeçalho não cabia em 360 px.
+- **Ficou igual:** símbolo (agora lido como a linha da odd que sobe, desce e crava), paleta, tipografia, abertura
+  e campo 3D. Variáveis CSS viraram `--crava-*`; as chaves do localStorage viraram `crava:*`.
+- **Ficou com o nome antigo de propósito:** o servidor local do `prisma dev` (`pulso`). Trocar criaria um banco
+  novo, vazio. As decisões anteriores (D01–D25) mantêm "PULSO", porque são o histórico.

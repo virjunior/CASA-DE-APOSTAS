@@ -10,7 +10,9 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-line px-4 pt-6 pb-28 text-sm text-fg-muted sm:px-5 md:pb-8">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <p>PULSO é uma demonstração de portfólio. Créditos fictícios, sem dinheiro de verdade.</p>
+        <p>
+          A Crava Bet é uma demonstração de portfólio. Créditos fictícios, sem dinheiro de verdade.
+        </p>
         <nav aria-label="Rodapé">
           <ul className="flex flex-wrap gap-x-5 gap-y-2">
             {LINKS.map((l) => (

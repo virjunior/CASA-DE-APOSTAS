@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { PULSE_PATH } from "@/components/brand/logo";
 
-export const INTRO_KEY = "pulso-intro";
+export const INTRO_KEY = "crava-intro";
 
 /**
  * Decide antes da primeira pintura se a abertura roda: só na primeira visita da sessão, em tela larga com mouse e
@@ -101,7 +101,7 @@ export function LandingIntro() {
         data-intro-count
         className="font-display text-sm font-medium tracking-[0.3em] text-fg-muted"
       >
-        PULSO
+        CRAVA BET
       </p>
     </div>
   );

@@ -4,7 +4,7 @@ import { AuthForm } from "@/components/auth/auth-form";
 import { RedirectIfSignedIn } from "@/components/auth/redirect-if-signed-in";
 import { googleEnabled } from "@/server/auth/auth";
 
-export const metadata: Metadata = { title: "Entrar | PULSO" };
+export const metadata: Metadata = { title: "Entrar | Crava Bet" };
 
 export default function Page() {
   return (

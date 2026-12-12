@@ -5,94 +5,94 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * PULSO — tokens. As cores --pulso-* espelham src/styles/palette.ts (o teste palette.test.ts confere).
+ * Crava Bet — tokens. As cores --crava-* espelham src/styles/palette.ts (o teste palette.test.ts confere).
  * As variáveis do shadcn (--background, --primary...) só apontam para elas.
  */
 
 :root {
-  --pulso-bg: #f2f1ec;
-  --pulso-surface: #fafaf7;
-  --pulso-surface-2: #e6e5df;
-  --pulso-line: #d9d8d1;
-  --pulso-line-strong: #7a7973;
-  --pulso-fg: #0b0b0c;
-  --pulso-fg-muted: #5c5b56;
-  --pulso-accent: #c6ff3d;
-  --pulso-on-accent: #0b0b0c;
-  --pulso-accent-ink: #3e5c00;
-  --pulso-primary: #0b0b0c;
-  --pulso-on-primary: #c6ff3d;
-  --pulso-up: #0a6b3a;
-  --pulso-down: #b42318;
+  --crava-bg: #f2f1ec;
+  --crava-surface: #fafaf7;
+  --crava-surface-2: #e6e5df;
+  --crava-line: #d9d8d1;
+  --crava-line-strong: #7a7973;
+  --crava-fg: #0b0b0c;
+  --crava-fg-muted: #5c5b56;
+  --crava-accent: #c6ff3d;
+  --crava-on-accent: #0b0b0c;
+  --crava-accent-ink: #3e5c00;
+  --crava-primary: #0b0b0c;
+  --crava-on-primary: #c6ff3d;
+  --crava-up: #0a6b3a;
+  --crava-down: #b42318;
 
-  --pulso-shadow-raise:
+  --crava-shadow-raise:
     0 1px 0 0 rgb(255 255 255 / 0.7) inset, 0 10px 24px -14px rgb(11 11 12 / 0.35);
-  --pulso-shadow-overlay: 0 24px 48px -16px rgb(11 11 12 / 0.35);
-  --pulso-shadow-glow: 0 0 0 1px var(--pulso-accent-ink), 0 0 28px -6px rgb(62 92 0 / 0.45);
+  --crava-shadow-overlay: 0 24px 48px -16px rgb(11 11 12 / 0.35);
+  --crava-shadow-glow: 0 0 0 1px var(--crava-accent-ink), 0 0 28px -6px rgb(62 92 0 / 0.45);
 }
 
 .dark {
-  --pulso-bg: #0b0b0c;
-  --pulso-surface: #151517;
-  --pulso-surface-2: #1e1e21;
-  --pulso-line: #2a2a2e;
-  --pulso-line-strong: #74747a;
-  --pulso-fg: #f2f1ec;
-  --pulso-fg-muted: #9c9b95;
-  --pulso-accent: #c6ff3d;
-  --pulso-on-accent: #0b0b0c;
-  --pulso-accent-ink: #c6ff3d;
-  --pulso-primary: #c6ff3d;
-  --pulso-on-primary: #0b0b0c;
-  --pulso-up: #3dff9a;
-  --pulso-down: #ff4d3d;
+  --crava-bg: #0b0b0c;
+  --crava-surface: #151517;
+  --crava-surface-2: #1e1e21;
+  --crava-line: #2a2a2e;
+  --crava-line-strong: #74747a;
+  --crava-fg: #f2f1ec;
+  --crava-fg-muted: #9c9b95;
+  --crava-accent: #c6ff3d;
+  --crava-on-accent: #0b0b0c;
+  --crava-accent-ink: #c6ff3d;
+  --crava-primary: #c6ff3d;
+  --crava-on-primary: #0b0b0c;
+  --crava-up: #3dff9a;
+  --crava-down: #ff4d3d;
 
-  --pulso-shadow-raise: 0 1px 0 0 rgb(255 255 255 / 0.06) inset, 0 12px 28px -14px rgb(0 0 0 / 0.8);
-  --pulso-shadow-overlay: 0 24px 64px -12px rgb(0 0 0 / 0.85);
-  --pulso-shadow-glow: 0 0 0 1px rgb(198 255 61 / 0.55), 0 0 36px -6px rgb(198 255 61 / 0.35);
+  --crava-shadow-raise: 0 1px 0 0 rgb(255 255 255 / 0.06) inset, 0 12px 28px -14px rgb(0 0 0 / 0.8);
+  --crava-shadow-overlay: 0 24px 64px -12px rgb(0 0 0 / 0.85);
+  --crava-shadow-glow: 0 0 0 1px rgb(198 255 61 / 0.55), 0 0 36px -6px rgb(198 255 61 / 0.35);
 }
 
 /* Mapeamento para os nomes do shadcn */
 :root,
 .dark {
-  --background: var(--pulso-bg);
-  --foreground: var(--pulso-fg);
-  --card: var(--pulso-surface);
-  --card-foreground: var(--pulso-fg);
-  --popover: var(--pulso-surface-2);
-  --popover-foreground: var(--pulso-fg);
-  --primary: var(--pulso-primary);
-  --primary-foreground: var(--pulso-on-primary);
-  --secondary: var(--pulso-surface-2);
-  --secondary-foreground: var(--pulso-fg);
-  --muted: var(--pulso-surface-2);
-  --muted-foreground: var(--pulso-fg-muted);
-  --accent: var(--pulso-surface-2);
-  --accent-foreground: var(--pulso-fg);
-  --destructive: var(--pulso-down);
-  --border: var(--pulso-line);
-  --input: var(--pulso-line-strong);
-  --ring: var(--pulso-accent-ink);
-  --chart-1: var(--pulso-accent-ink);
-  --chart-2: var(--pulso-up);
-  --chart-3: var(--pulso-down);
-  --chart-4: var(--pulso-fg-muted);
-  --chart-5: var(--pulso-line-strong);
+  --background: var(--crava-bg);
+  --foreground: var(--crava-fg);
+  --card: var(--crava-surface);
+  --card-foreground: var(--crava-fg);
+  --popover: var(--crava-surface-2);
+  --popover-foreground: var(--crava-fg);
+  --primary: var(--crava-primary);
+  --primary-foreground: var(--crava-on-primary);
+  --secondary: var(--crava-surface-2);
+  --secondary-foreground: var(--crava-fg);
+  --muted: var(--crava-surface-2);
+  --muted-foreground: var(--crava-fg-muted);
+  --accent: var(--crava-surface-2);
+  --accent-foreground: var(--crava-fg);
+  --destructive: var(--crava-down);
+  --border: var(--crava-line);
+  --input: var(--crava-line-strong);
+  --ring: var(--crava-accent-ink);
+  --chart-1: var(--crava-accent-ink);
+  --chart-2: var(--crava-up);
+  --chart-3: var(--crava-down);
+  --chart-4: var(--crava-fg-muted);
+  --chart-5: var(--crava-line-strong);
 }
 
 @theme inline {
   /* Cores próprias (bg-surface, text-up, border-line-strong...) */
-  --color-surface: var(--pulso-surface);
-  --color-surface-2: var(--pulso-surface-2);
-  --color-line: var(--pulso-line);
-  --color-line-strong: var(--pulso-line-strong);
-  --color-fg: var(--pulso-fg);
-  --color-fg-muted: var(--pulso-fg-muted);
-  --color-acid: var(--pulso-accent);
-  --color-on-acid: var(--pulso-on-accent);
-  --color-acid-ink: var(--pulso-accent-ink);
-  --color-up: var(--pulso-up);
-  --color-down: var(--pulso-down);
+  --color-surface: var(--crava-surface);
+  --color-surface-2: var(--crava-surface-2);
+  --color-line: var(--crava-line);
+  --color-line-strong: var(--crava-line-strong);
+  --color-fg: var(--crava-fg);
+  --color-fg-muted: var(--crava-fg-muted);
+  --color-acid: var(--crava-accent);
+  --color-on-acid: var(--crava-on-accent);
+  --color-acid-ink: var(--crava-accent-ink);
+  --color-up: var(--crava-up);
+  --color-down: var(--crava-down);
 
   /* Cores do shadcn */
   --color-background: var(--background);
@@ -162,9 +162,9 @@
   --radius-4xl: 44px;
 
   /* Sombras: no escuro quase não aparecem; o destaque é o brilho do acento */
-  --shadow-raise: var(--pulso-shadow-raise);
-  --shadow-overlay: var(--pulso-shadow-overlay);
-  --shadow-glow: var(--pulso-shadow-glow);
+  --shadow-raise: var(--crava-shadow-raise);
+  --shadow-overlay: var(--crava-shadow-overlay);
+  --shadow-glow: var(--crava-shadow-glow);
 
   /* Movimento */
   --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
@@ -212,12 +212,12 @@
     @apply bg-background text-foreground;
   }
   :focus-visible {
-    outline: 2px solid var(--pulso-accent-ink);
+    outline: 2px solid var(--crava-accent-ink);
     outline-offset: 2px;
   }
   ::selection {
-    background: var(--pulso-accent);
-    color: var(--pulso-on-accent);
+    background: var(--crava-accent);
+    color: var(--crava-on-accent);
   }
 }
 
@@ -229,8 +229,8 @@
 /* Grade de linhas de campo (fundo sutil, decorativo) */
 @utility bg-field-grid {
   background-image:
-    linear-gradient(to right, var(--pulso-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--pulso-line) 1px, transparent 1px);
+    linear-gradient(to right, var(--crava-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--crava-line) 1px, transparent 1px);
   background-size: 48px 48px;
 }
 

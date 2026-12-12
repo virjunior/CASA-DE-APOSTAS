@@ -20,7 +20,7 @@ import { prisma } from "@/server/db/prisma";
 import { DEPOSIT_OPTIONS_CENTS } from "@/server/responsible/responsible";
 import { getBalanceCents } from "@/server/wallet/wallet";
 
-export const metadata: Metadata = { title: "Extrato | PULSO" };
+export const metadata: Metadata = { title: "Extrato | Crava Bet" };
 
 const TYPE_LABEL: Record<LedgerType, string> = {
   DEPOSIT_DEMO: "Créditos de boas-vindas",

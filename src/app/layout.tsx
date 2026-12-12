@@ -21,7 +21,7 @@ const satoshi = localFont({
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "PULSO — demo de portfólio",
+  title: "Crava Bet — demo de portfólio",
   description: "Casa de apostas de demonstração, só com créditos fictícios.",
 };
 

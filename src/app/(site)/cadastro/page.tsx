@@ -4,7 +4,7 @@ import { AuthForm } from "@/components/auth/auth-form";
 import { RedirectIfSignedIn } from "@/components/auth/redirect-if-signed-in";
 import { googleEnabled } from "@/server/auth/auth";
 
-export const metadata: Metadata = { title: "Criar conta | PULSO" };
+export const metadata: Metadata = { title: "Criar conta | Crava Bet" };
 
 export default function Page() {
   return (

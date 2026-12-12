@@ -1,4 +1,4 @@
-# PLANO — PULSO, casa de apostas DEMO (portfólio)
+# PLANO — Crava Bet, casa de apostas DEMO (portfólio)
 
 Plataforma de apostas esportivas completa e funcional **só com créditos fictícios**, como peça de portfólio.
 Visual autoral nível Awwwards na landing; área de apostas rápida, clara e acessível.
@@ -133,8 +133,8 @@ docker-compose.yml, .env.example, CLAUDE.md, README.md
 
 ---
 
-## Direção de arte: PULSO — Noite de estádio
-- **Marca PULSO** (conferir na fase 1 se não colide com casa real); logo SVG: batimento cardíaco que vira linha de campo.
+## Direção de arte: Crava Bet — Noite de estádio
+- **Marca Crava Bet** (conferir na fase 1 se não colide com casa real); logo SVG: batimento cardíaco que vira linha de campo.
 - **Paleta (escuro):** fundo `#0B0B0C`, superfícies `#151517` / `#1E1E21`, texto `#F2F1EC`, acento `#C6FF3D` (verde-ácido),
   queda de odd `#FF4D3D`, alta de odd `#3DFF9A`. Tema claro opcional derivado (acento escurecido para passar 4,5:1).
 - **Tipografia:** Clash Display (display, gigante, caixa alta cortada) · Satoshi (texto) · Geist Mono tabular (odds e valores).

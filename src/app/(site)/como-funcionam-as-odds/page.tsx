@@ -4,7 +4,7 @@ import { PageHeading } from "@/components/catalog/page-heading";
 import { MarginCalculator, OddConverter } from "@/components/odds/odds-calculator";
 
 export const metadata: Metadata = {
-  title: "Como funcionam as odds | PULSO",
+  title: "Como funcionam as odds | Crava Bet",
   description:
     "O que a odd diz, como ela vira probabilidade, onde está a margem da casa e por que a casa ganha no longo prazo.",
 };
@@ -74,8 +74,8 @@ export default function Page() {
           chance, quando tem <Num>50%</Num>.
         </p>
         <p>
-          No PULSO a margem padrão é de <Num>6%</Num>. Ela é a razão pela qual, apostando muito por
-          muito tempo, a casa ganha: em média, cada <Num>100</Num> créditos apostados voltam uns{" "}
+          Na Crava Bet a margem padrão é de <Num>6%</Num>. Ela é a razão pela qual, apostando muito
+          por muito tempo, a casa ganha: em média, cada <Num>100</Num> créditos apostados voltam uns{" "}
           <Num>94</Num>. Nenhum sistema de apostas muda essa conta.
         </p>
       </Section>

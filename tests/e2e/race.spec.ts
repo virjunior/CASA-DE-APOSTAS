@@ -9,7 +9,7 @@ test("turfe: monta uma exata, vê a odd e põe no bilhete", async ({ page }) => 
     .first()
     .getAttribute("href");
   await page.goto(href!);
-  await expect(page).toHaveTitle(/PULSO/);
+  await expect(page).toHaveTitle(/Crava Bet/);
 
   const picker = page
     .locator("section")

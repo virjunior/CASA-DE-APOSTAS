@@ -9,7 +9,7 @@ import { prisma } from "@/server/db/prisma";
 import { listByIds, listUpcoming } from "@/server/catalog/queries";
 import { getViewer } from "@/server/catalog/viewer";
 
-export const metadata: Metadata = { title: "Favoritos | PULSO" };
+export const metadata: Metadata = { title: "Favoritos | Crava Bet" };
 
 export default function Page() {
   return (

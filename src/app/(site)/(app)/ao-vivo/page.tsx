@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { listLive } from "@/server/catalog/queries";
 import { getViewer } from "@/server/catalog/viewer";
 
-export const metadata: Metadata = { title: "Ao vivo | PULSO" };
+export const metadata: Metadata = { title: "Ao vivo | Crava Bet" };
 
 export default function Page() {
   return (

@@ -8,7 +8,7 @@ import { contrastRatio } from "@/lib/contrast";
 import { contrastPairs, palette, type ColorToken, type ThemeName } from "@/styles/palette";
 import { FormDemo, MarketDemo, MotionDemo, OddStates, TabsDemo } from "./demos";
 
-export const metadata: Metadata = { title: "Design system — PULSO" };
+export const metadata: Metadata = { title: "Design system — Crava Bet" };
 
 const sections = [
   { id: "marca", title: "Marca" },
@@ -215,10 +215,12 @@ export default function DesignSystemPage() {
         />
         <div className="relative mx-auto max-w-6xl px-5 pt-16 pb-14 sm:pt-24">
           <LogoMark animated title={null} className="size-16 text-fg sm:size-20" />
-          <h1 className="mt-6 font-display text-6xl font-semibold uppercase sm:text-8xl">PULSO</h1>
+          <h1 className="mt-6 font-display text-6xl font-semibold uppercase sm:text-8xl">
+            CRAVA BET
+          </h1>
           <p className="mt-5 max-w-[56ch] text-lg text-fg-muted">
-            O sistema de design da PULSO, uma casa de apostas de demonstração que usa só créditos
-            fictícios. Cores, tipos e componentes desta página são os mesmos do app, e cada
+            O sistema de design da Crava Bet, uma casa de apostas de demonstração que usa só
+            créditos fictícios. Cores, tipos e componentes desta página são os mesmos do app, e cada
             contraste abaixo é calculado pela fórmula da WCAG e conferido por teste automático.
           </p>
         </div>
@@ -251,7 +253,7 @@ export default function DesignSystemPage() {
                 <Logo className="scale-150" />
               </div>
               <div className="flex h-40 items-center justify-center rounded-lg border border-line bg-surface">
-                <LogoMark className="size-20 text-acid-ink" title="Símbolo PULSO" />
+                <LogoMark className="size-20 text-acid-ink" title="Símbolo Crava Bet" />
               </div>
               <div className="flex h-40 items-center justify-center rounded-lg bg-acid text-on-acid">
                 <Logo className="scale-150 text-on-acid" />

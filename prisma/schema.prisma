@@ -1,4 +1,4 @@
-// PULSO — esquema completo (fase 2).
+// Crava Bet — esquema completo (fase 2).
 // Regras: dinheiro em centavos (Int), odds em milésimos (Int), linhas de mercado ×100 (Int). Nada de float em valor.
 // User, Session, Account e Verification seguem o esquema central do Better Auth (fase 3).
 

@@ -6,12 +6,12 @@ import { contrastPairs, palette, type ThemeName } from "./palette";
 
 const css = readFileSync(join(__dirname, "..", "app", "globals.css"), "utf8");
 
-/** Lê as variáveis --pulso-* de um bloco do globals.css (`:root` = claro, `.dark` = escuro). */
+/** Lê as variáveis --crava-* de um bloco do globals.css (`:root` = claro, `.dark` = escuro). */
 function cssVars(selector: ":root" | ".dark") {
   const start = css.indexOf(`${selector} {`);
   const block = css.slice(start, css.indexOf("}", start));
   return Object.fromEntries(
-    [...block.matchAll(/--pulso-([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map((m) => [
+    [...block.matchAll(/--crava-([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map((m) => [
       m[1],
       m[2]!.toUpperCase(),
     ]),

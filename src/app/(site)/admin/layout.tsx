@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getAdmin } from "@/server/admin/access";
 
-export const metadata: Metadata = { title: "Admin | PULSO", robots: { index: false } };
+export const metadata: Metadata = { title: "Admin | Crava Bet", robots: { index: false } };
 
 /**
  * Só renderiza as páginas para quem tem papel ADMIN no banco. As actions conferem de novo: esconder a tela não é a

@@ -1,6 +1,6 @@
 /**
- * Paleta PULSO — fonte única da verdade das cores.
- * O globals.css repete estes valores como --pulso-*; o teste palette.test.ts garante que os dois batem
+ * Paleta Crava Bet — fonte única da verdade das cores.
+ * O globals.css repete estes valores como --crava-*; o teste palette.test.ts garante que os dois batem
  * e que todo par de contraste abaixo passa AA nos dois temas.
  */
 export const palette = {

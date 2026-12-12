@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
-  title: "PULSO: casa de apostas de demonstração",
+  title: "Crava Bet: casa de apostas de demonstração",
   description:
     "Odds ao vivo, múltiplas, sistema, criar aposta, cash out e turfe, com créditos fictícios. Um projeto de portfólio.",
 };
@@ -74,8 +74,8 @@ export default function Home() {
               data-hero-rest
               className="max-w-md text-lg leading-relaxed text-pretty text-fg-muted"
             >
-              PULSO é uma casa de apostas de demonstração: jogos ao vivo, múltiplas, cash out e
-              turfe. Os créditos são fictícios, então dá para testar tudo sem gastar nada.
+              A Crava Bet é uma casa de apostas de demonstração: jogos ao vivo, múltiplas, cash out
+              e turfe. Os créditos são fictícios, então dá para testar tudo sem gastar nada.
             </p>
             <div data-hero-rest className="flex flex-wrap gap-3">
               <Magnetic>
@@ -97,7 +97,7 @@ export default function Home() {
         <div className="mx-auto grid w-full max-w-7xl gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <div className="flex flex-col gap-4">
             <h2 id="agora" className="font-display text-4xl font-semibold uppercase sm:text-5xl">
-              Agora no PULSO
+              Agora na Crava Bet
             </h2>
             <p className="max-w-sm text-fg-muted">
               Jogos de verdade e simulados, com odds que andam com o relógio. Toque num jogo para

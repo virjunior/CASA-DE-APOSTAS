@@ -18,14 +18,14 @@ import { MainNav } from "./main-nav";
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-background/90 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-5">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-5">
         <div className="flex items-center gap-6">
-          <Link href="/" aria-label="PULSO, início" className="rounded-sm">
+          <Link href="/" aria-label="Crava Bet, início" className="rounded-sm">
             <Logo />
           </Link>
           <MainNav />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           <Suspense fallback={<Skeleton className="h-9 w-36" />}>
             <AccountArea />
           </Suspense>
@@ -40,7 +40,7 @@ async function AccountArea() {
   const session = await getSession();
   if (!session) {
     return (
-      <nav aria-label="Conta" className="flex items-center gap-1">
+      <nav aria-label="Conta" className="flex items-center gap-0.5 sm:gap-1">
         <Button asChild variant="ghost" size="sm">
           <Link href="/entrar">Entrar</Link>
         </Button>

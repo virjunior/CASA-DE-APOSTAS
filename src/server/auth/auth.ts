@@ -13,7 +13,7 @@ const googleSecret = process.env.GOOGLE_CLIENT_SECRET;
 export const googleEnabled = Boolean(googleId && googleSecret);
 
 export const auth = betterAuth({
-  appName: "PULSO",
+  appName: "Crava Bet",
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   emailAndPassword: {
     enabled: true,

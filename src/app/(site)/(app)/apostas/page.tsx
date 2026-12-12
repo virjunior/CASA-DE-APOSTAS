@@ -20,7 +20,7 @@ import {
 import { settleDue } from "@/server/betting/settle";
 import { prisma } from "@/server/db/prisma";
 
-export const metadata: Metadata = { title: "Minhas apostas | PULSO" };
+export const metadata: Metadata = { title: "Minhas apostas | Crava Bet" };
 
 type Search = Record<string, string | string[] | undefined>;
 

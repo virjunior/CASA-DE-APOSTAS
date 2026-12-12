@@ -14,7 +14,7 @@ import { prisma } from "@/server/db/prisma";
 import type { Limits } from "@/server/domain/responsible/limits";
 import { getResponsible } from "@/server/responsible/responsible";
 
-export const metadata: Metadata = { title: "Jogo responsável | PULSO" };
+export const metadata: Metadata = { title: "Jogo responsável | Crava Bet" };
 
 /**
  * Fica fora da área de apostas de propósito: quem está em autoexclusão é mandado para cá e precisa conseguir abrir.

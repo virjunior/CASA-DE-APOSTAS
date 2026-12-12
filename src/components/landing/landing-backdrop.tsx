@@ -59,7 +59,7 @@ export function LandingBackdrop() {
         </div>
       ) : null}
       {/* Escurece embaixo para o texto do herói ler bem sobre qualquer ponto aceso. */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_55%,var(--pulso-bg)_0%,transparent_65%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_55%,var(--crava-bg)_0%,transparent_65%)]" />
       <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background to-transparent" />
     </div>
   );

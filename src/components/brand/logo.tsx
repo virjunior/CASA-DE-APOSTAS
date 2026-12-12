@@ -1,14 +1,14 @@
 import { cn } from "cn";
 
 /**
- * Marca PULSO: o batimento cardíaco atravessa o círculo central do campo.
- * A linha do meio-campo vira um eletrocardiograma no ponto em que a bola sai.
+ * Marca Crava Bet: a linha da odd atravessa o círculo central do campo, sobe e desce no lance e crava no outro
+ * lado. (O desenho nasceu como batimento, no tempo em que o projeto se chamava PULSO; ver D26.)
  */
 export const PULSE_PATH = "M1 16H10L12.5 9.5L16 24L19.5 5.5L22 16H31";
 
 export function LogoMark({
   className,
-  title = "PULSO",
+  title = "Crava Bet",
   animated = false,
 }: {
   className?: string;
@@ -40,10 +40,10 @@ export function LogoMark({
 
 export function Logo({ className }: { className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-2 text-fg", className)}>
-      <LogoMark title={null} className="size-7" />
-      <span className="font-display text-xl leading-none font-semibold tracking-[0.02em]">
-        PULSO
+    <span className={cn("inline-flex items-center gap-1.5 text-fg sm:gap-2", className)}>
+      <LogoMark title={null} className="size-6 sm:size-7" />
+      <span className="font-display text-xl leading-none font-semibold tracking-[0.02em] whitespace-nowrap">
+        CRAVA<span className="hidden sm:inline"> BET</span>
       </span>
     </span>
   );

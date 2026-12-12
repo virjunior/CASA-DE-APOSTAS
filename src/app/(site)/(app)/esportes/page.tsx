@@ -7,7 +7,7 @@ import { SportChips } from "@/components/catalog/sport-chips";
 import { listLive, listSports, listUpcoming } from "@/server/catalog/queries";
 import { getViewer } from "@/server/catalog/viewer";
 
-export const metadata: Metadata = { title: "Esportes | PULSO" };
+export const metadata: Metadata = { title: "Esportes | Crava Bet" };
 
 export default function Page() {
   return (

@@ -27,7 +27,7 @@ test("criar aposta: duas seleções do mesmo jogo viram uma odd só", async ({ p
     .first()
     .getAttribute("href");
   await page.goto(href!);
-  await expect(page).toHaveTitle(/PULSO/);
+  await expect(page).toHaveTitle(/Crava Bet/);
 
   for (const title of ["Resultado final", "Ambos marcam"]) {
     const odd = market(page, title).getByRole("button").first();

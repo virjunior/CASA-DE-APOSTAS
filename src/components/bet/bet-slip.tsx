@@ -31,7 +31,7 @@ import { useLiveOdds } from "./use-live-odds";
 
 type Mode = "single" | "multiple" | "system" | "builder";
 
-const POLICY_KEY = "pulso:odds-policy";
+const POLICY_KEY = "crava:odds-policy";
 const policyListeners = new Set<() => void>();
 
 /** Preferência "se a odd mudar", guardada no navegador. */

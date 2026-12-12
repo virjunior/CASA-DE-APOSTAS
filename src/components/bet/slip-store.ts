@@ -17,7 +17,7 @@ export type SlipSelection = {
   oddMilli: number;
 };
 
-const KEY = "pulso:slip:v1";
+const KEY = "crava:slip:v1";
 export const MAX_SELECTIONS = 20;
 
 const listeners = new Set<() => void>();

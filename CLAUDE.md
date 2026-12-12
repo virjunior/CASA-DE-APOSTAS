@@ -1,4 +1,4 @@
-# PULSO — casa de apostas DEMO (portfólio)
+# Crava Bet — casa de apostas DEMO (portfólio)
 
 Contexto do projeto para retomar entre sessões. Regras gerais de comportamento estão no CLAUDE.md global.
 
@@ -27,7 +27,7 @@ Contexto do projeto para retomar entre sessões. Regras gerais de comportamento 
 Next.js 16 App Router + TS estrito · Tailwind 4 + shadcn/ui (Radix) customizado · PostgreSQL + Prisma 7 (`prisma dev` no dev, Neon no deploy — D09) ·
 Better Auth · Zod · TanStack Query · SSE · Vitest + Playwright · Vercel · Motion · GSAP/Lenis/R3F só na landing.
 
-## Design (direção PULSO)
+## Design (direção Crava Bet)
 
 Fundo `#0B0B0C`, texto `#F2F1EC`, acento `#C6FF3D`, queda `#FF4D3D`, alta `#3DFF9A`. Clash Display + Satoshi + Geist Mono tabular.
 AA obrigatório (4,5:1 texto, 3:1 borda/ícone), foco visível, `prefers-reduced-motion` respeitado, mudança de odd com seta além da cor.

@@ -21,7 +21,7 @@ type P = PageProps<"/esportes/[sport]/[competition]">;
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { sport, competition } = await params;
   const c = await getCompetition(sport, competition);
-  return { title: c ? `${c.name} | PULSO` : "Competição não encontrada | PULSO" };
+  return { title: c ? `${c.name} | Crava Bet` : "Competição não encontrada | Crava Bet" };
 }
 
 export default function Page({ params }: P) {

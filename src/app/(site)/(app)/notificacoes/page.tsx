@@ -13,7 +13,7 @@ import { getSession } from "@/server/auth/session";
 import { prisma } from "@/server/db/prisma";
 import { listNotifications } from "@/server/notifications/notifications";
 
-export const metadata: Metadata = { title: "Notificações | PULSO" };
+export const metadata: Metadata = { title: "Notificações | Crava Bet" };
 
 export default function Page() {
   return (

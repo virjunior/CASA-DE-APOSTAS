@@ -89,7 +89,7 @@ const cssVar = (name: string) =>
 function Field({ theme }: { theme: string | undefined }) {
   // Cores do tema atual (os tokens mudam com a classe .dark); lidas de novo quando o tema troca.
   const { base, accent } = useMemo(
-    () => ({ base: cssVar("--pulso-fg-muted"), accent: cssVar("--pulso-accent-ink") }),
+    () => ({ base: cssVar("--crava-fg-muted"), accent: cssVar("--crava-accent-ink") }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [theme],
   );

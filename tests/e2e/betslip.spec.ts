@@ -50,7 +50,7 @@ test.describe("bilhete", () => {
     await pickHomeWins(page, 1);
     // Finge que a odd vista era menor que a atual, como se ela tivesse subido depois da escolha.
     await page.evaluate(() => {
-      const key = "pulso:slip:v1";
+      const key = "crava:slip:v1";
       const slip = JSON.parse(localStorage.getItem(key) ?? "[]") as { oddMilli: number }[];
       slip[0]!.oddMilli -= 50;
       localStorage.setItem(key, JSON.stringify(slip));

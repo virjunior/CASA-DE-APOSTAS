@@ -23,7 +23,7 @@ test.describe("ao vivo", () => {
       await expect(page.getByTestId("scoreboard-clock")).not.toBeEmpty();
       await expect(page.getByTestId("scoreboard-score")).toHaveText(/\d+ – \d+/);
     }
-    await expect(page).toHaveTitle(/PULSO/);
+    await expect(page).toHaveTitle(/Crava Bet/);
     await expectNoAxeViolations(page);
   });
 

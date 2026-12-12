@@ -16,7 +16,7 @@ export async function generateMetadata({
 }: PageProps<"/esportes/[sport]">): Promise<Metadata> {
   const { sport } = await params;
   const s = await getSport(sport);
-  return { title: s ? `${s.name} | PULSO` : "Esporte não encontrado | PULSO" };
+  return { title: s ? `${s.name} | Crava Bet` : "Esporte não encontrado | Crava Bet" };
 }
 
 export default function Page({ params }: PageProps<"/esportes/[sport]">) {
