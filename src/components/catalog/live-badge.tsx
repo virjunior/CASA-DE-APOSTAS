@@ -21,11 +21,12 @@ export function LiveBadge({
 }) {
   const live = useLiveEvent(eventId ?? null);
   const shown = live?.live?.clock ?? clock ?? null;
-  const ended = live !== undefined && live.status !== "LIVE";
+  // Antes do 1º evento do SSE, o servidor pode mandar o jogo ainda LIVE com o relógio já em "Fim de jogo".
+  const ended = (live !== undefined && live.status !== "LIVE") || shown === "Fim de jogo";
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-xs bg-down/15 px-1.5 py-0.5 text-xs font-semibold tracking-wide text-fg uppercase",
+        "relative inline-flex items-center gap-1.5 rounded-xs bg-down/15 px-1.5 py-0.5 text-xs font-semibold tracking-wide text-fg uppercase",
         ended && "bg-surface-2",
         stacked && "flex-col items-start gap-0.5 py-1",
         className,
@@ -43,7 +44,17 @@ export function LiveBadge({
       </span>
       {shown && !ended ? (
         <span className="tabular font-mono normal-case" data-testid="live-clock">
-          {shown}
+          {/* "Intervalo" em mono não cabe na coluna de 56 px da lista: vaza sobre o nome do time. */}
+          {stacked && shown === "Intervalo" ? (
+            <>
+              <span aria-hidden title="Intervalo">
+                Int.
+              </span>
+              <span className="sr-only">Intervalo</span>
+            </>
+          ) : (
+            shown
+          )}
         </span>
       ) : null}
     </span>

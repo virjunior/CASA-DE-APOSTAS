@@ -33,7 +33,7 @@ Decisões e o motivo de cada uma: [DECISOES.md](DECISOES.md).
 | 16 | **Qualidade:** E2E completo (cadastro→múltipla→ao vivo→cash out→liquidação→extrato), rate limit, revisão a11y/segurança, caixa de ferramentas de teste | tudo verde, achados corrigidos | 🟨 em andamento (ver "Fase 16: onde parou") |
 | 16b | **Central de jogos:** carrossel de destaques com odds e fundo interativo, chips de esporte, odds horizontais, abas Ao vivo/Próximos, logado cai direto na central (ver "Fase 16b") | telas aprovadas no navegador; E2E e contraste AA verdes | ✅ 12/12/2026 · 1f16c4b |
 | 16c | **Cassino:** roleta, blackjack, crash, mines (slot depois), sorteio no servidor com provably fair, mesmos limites de jogo responsável (ver "Fase 16c") | RTP testado no Vitest; limites bloqueiam o cassino; telas aprovadas | ✅ 12/12/2026 · 641e56b (roleta, blackjack, crash, mines, GGR/RTP no admin, margem no `Setting`; D31, D32, D37). Slot fica para depois. **Migrações do cassino ainda não aplicadas no Neon** (ver Fase 17) |
-| 17 | **Deploy** (Neon + Vercel) + README com prints, GIF, diagrama; usuários demo e admin | link público funcionando | 🟨 no ar em https://crava-bet.vercel.app (12/12/2026, `140fd41`); falta README, usuários demo/admin |
+| 17 | **Deploy** (Neon + Vercel) + README com prints, GIF, diagrama; usuários demo e admin | link público funcionando | 🟨 no ar em https://crava-bet.vercel.app (12/12/2026, `140fd41`); README e contas demo prontos (D38). Falta aplicar as migrações do cassino no Neon (lado do usuário) |
 
 Legenda: ⬜ a fazer · 🟨 em andamento · ✅ concluída (com data e hash do commit)
 
@@ -258,7 +258,7 @@ o `.gitignore`).
 - [x] Contas demo (D38): jogador e admin só leitura, um clique na tela de entrar. Em produção aparecem no primeiro
   cron depois do deploy; para não esperar, rodar `pnpm db:demo` com o `DATABASE_URL` do Neon (mesmo jeito das
   migrações acima).
-- [ ] README com prints, GIF e diagrama.
+- [x] README com prints, GIF e diagrama (`docs/readme/`, capturados com a conta demo: nenhum dado pessoal).
 
 ## Fase 16: onde parou (12/12/2026)
 
