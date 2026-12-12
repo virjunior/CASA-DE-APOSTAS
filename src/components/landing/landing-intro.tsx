@@ -80,7 +80,7 @@ export function LandingIntro() {
     <div
       ref={root}
       aria-hidden
-      className="intro-overlay fixed inset-0 z-[60] hidden flex-col items-center justify-center gap-6 bg-background"
+      className="intro-overlay fixed inset-0 z-60 hidden flex-col items-center justify-center gap-6 bg-background"
     >
       <svg viewBox="0 0 32 32" className="h-24 w-[min(80vw,56rem)]" preserveAspectRatio="none">
         <path

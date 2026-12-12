@@ -84,7 +84,7 @@ export function FeaturedStrip({ title, children }: { title: string; children: Re
             />
           </div>
         ) : (
-          <div className="absolute inset-0 bg-[radial-gradient(var(--crava-line-strong)_1px,transparent_1.5px)] [mask-image:radial-gradient(ellipse_at_center,black_10%,transparent_75%)] bg-[length:14px_14px] opacity-60" />
+          <div className="absolute inset-0 bg-[radial-gradient(var(--crava-line-strong)_1px,transparent_1.5px)] mask-[radial-gradient(ellipse_at_center,black_10%,transparent_75%)] bg-size-[14px_14px] opacity-60" />
         )}
       </div>
 
@@ -134,7 +134,7 @@ export function FeaturedStrip({ title, children }: { title: string; children: Re
         ref={list}
         id={`${id}-l`}
         onScroll={measure}
-        className="flex snap-x snap-mandatory scroll-px-4 [scrollbar-width:none] gap-3 overflow-x-auto overscroll-x-contain px-4 pt-4 pb-5 sm:scroll-px-5 sm:px-5 [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory scroll-px-4 scrollbar-none gap-3 overflow-x-auto overscroll-x-contain px-4 pt-4 pb-5 sm:scroll-px-5 sm:px-5 [&::-webkit-scrollbar]:hidden"
       >
         {children}
       </ul>
