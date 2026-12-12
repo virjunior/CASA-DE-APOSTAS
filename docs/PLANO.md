@@ -29,7 +29,7 @@ Decisões e o motivo de cada uma: [DECISOES.md](DECISOES.md).
 | 12 | **Jogo responsável + notificações** | limites bloqueiam aposta; autoexclusão bloqueia a área de apostas | ✅ 11/12/2026 `531dcf5` |
 | 13 | **Admin:** dashboard (volume, GGR, payout, margem real×teórica, gráficos), gestão, risco, auditoria | ações de admin geram AuditLog | ✅ 11/12/2026 `1e7f799` |
 | 14 | **Conteúdo:** "Como funcionam as odds" + calculadora; estatísticas (forma, H2H, tabela) | calculadora testada | ✅ 11/12/2026 `7ce4027` |
-| 15 | **Landing premium:** preloader, R3F, Lenis, GSAP/SplitText, cursor magnético, transições | Lighthouse ≥ 90 na landing; reduced-motion ok | ⬜ |
+| 15 | **Landing premium:** preloader, R3F, Lenis, GSAP/SplitText, cursor magnético, transições | Lighthouse ≥ 90 na landing; reduced-motion ok | ✅ 11/12/2026 `fd93700` |
 | 16 | **Qualidade:** E2E completo (cadastro→múltipla→ao vivo→cash out→liquidação→extrato), rate limit, revisão a11y/segurança, caixa de ferramentas de teste | tudo verde, achados corrigidos | ⬜ |
 | 17 | **Deploy** (Neon + Vercel) + README com prints, GIF, diagrama; usuários demo e admin | link público funcionando | ⬜ |
 
