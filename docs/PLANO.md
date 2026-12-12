@@ -32,6 +32,7 @@ Decisões e o motivo de cada uma: [DECISOES.md](DECISOES.md).
 | 15 | **Landing premium:** preloader, R3F, Lenis, GSAP/SplitText, cursor magnético, transições | Lighthouse ≥ 90 na landing; reduced-motion ok | ✅ 11/12/2026 `fd93700` |
 | 16 | **Qualidade:** E2E completo (cadastro→múltipla→ao vivo→cash out→liquidação→extrato), rate limit, revisão a11y/segurança, caixa de ferramentas de teste | tudo verde, achados corrigidos | 🟨 em andamento (ver "Fase 16: onde parou") |
 | 16b | **Central de jogos:** carrossel de destaques com odds e fundo interativo, chips de esporte, odds horizontais, abas Ao vivo/Próximos, logado cai direto na central (ver "Fase 16b") | telas aprovadas no navegador; E2E e contraste AA verdes | ⬜ |
+| 16c | **Cassino:** roleta, blackjack, crash, mines (slot depois), sorteio no servidor com provably fair, mesmos limites de jogo responsável (ver "Fase 16c") | RTP testado no Vitest; limites bloqueiam o cassino; telas aprovadas | ⬜ |
 | 17 | **Deploy** (Neon + Vercel) + README com prints, GIF, diagrama; usuários demo e admin | link público funcionando | 🟨 no ar em https://crava-bet.vercel.app (12/12/2026, `140fd41`); falta README, usuários demo/admin |
 
 Legenda: ⬜ a fazer · 🟨 em andamento · ✅ concluída (com data e hash do commit)
@@ -185,8 +186,9 @@ painel da Vercel e do Neon depois do deploy. Se um dia tiver anúncio ou dinheir
 ## Fase 16b: central de jogos (planejada em 12/12/2026)
 
 Pedido: o jeito de navegar de casa grande (referência vista: Betano), sem perder o fundo de pontos interativo da landing.
-Só **padrões comuns do setor**, no visual Crava: nada de laranja, logo, layout copiado, banner de bônus/cashback ou
-cassino (regra do domínio + jogo responsável).
+Só **padrões comuns do setor**, no visual Crava: nada de laranja, logo, layout copiado ou banner de bônus/cashback
+(regra do domínio + jogo responsável). Cassino entra, mas na sua própria fase (16c); aqui só fica a porta de entrada
+(aba "Cassino" no menu e chip na faixa de esportes).
 
 | Padrão | Como fica no Crava Bet |
 |---|---|
@@ -201,6 +203,33 @@ Onde: `/esportes` e `/esportes/[sport]`; landing continua de apresentação; log
 Ordem sugerida: primeiro só o carrossel com o fundo interativo para aprovar o estilo, depois o resto.
 Cuidados: AA nos dois temas, foco visível no carrossel, `prefers-reduced-motion` desliga o fundo, sem rolagem lateral
 na página (teste do catalog.spec). Estimativa (não medida): 3–4 h.
+
+## Fase 16c: cassino (pedido em 12/12/2026)
+
+Jogos de cassino com os mesmos créditos fictícios. **Só gêneros clássicos com arte e nome próprios**: nada que recrie
+jogo de marca (nome, personagens, arte, som).
+
+| Jogo | Por que entra |
+|---|---|
+| Roleta europeia (um zero) | clássico, mostra probabilidade exata (margem 2,7%) |
+| Blackjack | decisão do jogador (pedir/parar/dobrar), regras de mesa claras |
+| Crash | multiplicador subindo ao vivo, casa com o SSE que já existe |
+| Mines | grade simples, odd cresce a cada casa aberta |
+| Slot próprio (depois) | precisa de arte de símbolos; fica para o fim |
+
+Regras:
+- Resultado **sempre sorteado no servidor** (`crypto`), nunca no navegador; **provably fair**: hash da semente antes,
+  semente revelada depois, para o jogador conferir.
+- Lógica e pagamento de cada jogo em `src/server/domain` (TS puro, Vitest), com RTP/margem por jogo em `Setting`.
+  Teste estatístico do RTP (muitas rodadas simuladas) além dos testes de regra.
+- Saldo: transação Prisma + `LedgerEntry` (aposta e prêmio), centavos Int, como nas apostas esportivas.
+- Jogo responsável vale igual: limites de perda/sessão, autoexclusão e pausa bloqueiam o cassino; sem giro automático
+  sem limite; nada de "quase ganhou" fabricado; tempo de sessão visível.
+- Admin: GGR e RTP real × teórico por jogo.
+- Antes de escrever: procurar base pronta grátis (motor de cartas/roleta, lib de provably fair) e trazer 2–3 opções.
+
+Ordem sugerida: Roleta → Blackjack → Crash → Mines → Slot. Estimativa (não medida): 6–10 h, dá para dividir em duas
+sessões.
 
 ## Fase 17: checklist de deploy (grátis)
 
