@@ -17,9 +17,12 @@ function Mono({ children }: { children: React.ReactNode }) {
 export function FairPanel({
   state,
   onChange,
+  formula,
 }: {
   state: FairState;
   onChange: (s: FairState) => void;
+  /** Como o número vira resultado neste jogo; sem ele, o texto da roleta. */
+  formula?: React.ReactNode;
 }) {
   const [seed, setSeed] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -54,10 +57,12 @@ export function FairPanel({
       <summary className="cursor-pointer font-medium">Sorteio verificável</summary>
       <div className="mt-3 flex flex-col gap-3">
         <p className="text-fg-muted">
-          Cada giro sai de HMAC-SHA256 com a semente do servidor como chave e a mensagem
-          <Mono> semente-do-jogador:nonce:0</Mono>. Os 4 primeiros bytes, divididos por 2³² e
-          multiplicados por 37, dão a casa (arredondando para baixo). A semente do servidor fica
-          secreta até você trocar o par; antes disso, você vê só o hash dela.
+          Cada rodada sai de HMAC-SHA256 com a semente do servidor como chave e a mensagem
+          <Mono> semente-do-jogador:nonce:bloco</Mono>; cada 4 bytes, divididos por 2³², dão um
+          número entre 0 e 1.{" "}
+          {formula ?? "Na roleta, o primeiro número vezes 37 dá a casa (arredondando para baixo)."}{" "}
+          A semente do servidor fica secreta até você trocar o par; antes disso, você vê só o hash
+          dela.
         </p>
         <dl className="flex flex-wrap gap-x-6 gap-y-2">
           <div className="basis-full">

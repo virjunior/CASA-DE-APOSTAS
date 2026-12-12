@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   act,
-  blackjackCard,
   cardName,
   cardValue,
   deal,
@@ -16,6 +15,7 @@ import {
   type Card,
   type Draw,
 } from "./blackjack";
+import { blackjackCard } from "./draws";
 
 // Cartas por nome (naipe de espadas, que não importa para a conta).
 const A = 0;

@@ -11,7 +11,6 @@ import {
   act,
   deal,
   extraStake,
-  fairDraw,
   legalActions,
   settle,
   totalStake,
@@ -20,6 +19,7 @@ import {
   type BjState,
   type BjView,
 } from "@/server/domain/casino/blackjack";
+import { fairDraw } from "@/server/domain/casino/draws";
 import { InsufficientFundsError, lockWallet, postEntry } from "@/server/wallet/wallet";
 import { playInstant } from "./casino";
 

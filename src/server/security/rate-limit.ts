@@ -16,6 +16,8 @@ export const RULES = {
   exotic: { windowSec: 60, max: 60 },
   casino: { windowSec: 60, max: 60 },
   casinoSeed: { windowSec: 60, max: 10 },
+  // Espera do crash: uma por rodada curta, ~3 por minuto numa longa (cada uma dura até 20 s).
+  crashWait: { windowSec: 60, max: 90 },
   favorite: { windowSec: 60, max: 60 },
   wallet: { windowSec: 60, max: 10 },
   limits: { windowSec: 60, max: 10 },

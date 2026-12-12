@@ -15,8 +15,16 @@ const GAMES = [
     text: "Pedir, parar, dobrar ou dividir, com as regras da mesa na tela.",
     href: "/cassino/blackjack",
   },
-  { name: "Crash", text: "O multiplicador sobe ao vivo; saia antes de ele cair." },
-  { name: "Mines", text: "Abra casas na grade; a odd cresce a cada acerto." },
+  {
+    name: "Crash",
+    text: "O multiplicador sobe ao vivo; saque antes de ele cair.",
+    href: "/cassino/crash",
+  },
+  {
+    name: "Mines",
+    text: "Abra casas na grade; o prêmio cresce a cada acerto.",
+    href: "/cassino/mines",
+  },
 ];
 
 /** Entrada do cassino (fase 16c): os jogos abertos levam à mesa; os outros dizem que ainda vêm. */

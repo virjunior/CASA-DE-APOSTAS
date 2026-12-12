@@ -11,6 +11,22 @@ import { InsufficientFundsError, lockWallet, postEntry, type Tx } from "@/server
 
 export type SeedPair = { serverSeed: string; clientSeed: string; nonce: number };
 
+/** Margem do crash e do mines (D37): 1% padrão, 0 a 5% pelo admin. A de cada rodada fica gravada nela. */
+export const CASINO_EDGE_KEY = "casinoEdgeBps";
+export const CASINO_EDGE_DEFAULT_BPS = 100;
+export const CASINO_EDGE_RANGE_BPS = { min: 0, max: 500 } as const;
+
+export async function casinoEdgeBps(db: PrismaClient | Tx): Promise<number> {
+  const s = await db.setting.findUnique({ where: { key: CASINO_EDGE_KEY } });
+  const v = s?.value;
+  return typeof v === "number" &&
+    Number.isInteger(v) &&
+    v >= CASINO_EDGE_RANGE_BPS.min &&
+    v <= CASINO_EDGE_RANGE_BPS.max
+    ? v
+    : CASINO_EDGE_DEFAULT_BPS;
+}
+
 /** Semente ativa do usuário; cria a primeira se não houver. Chamar com a carteira travada (uma ativa por vez). */
 async function activeSeed(tx: Tx, userId: string) {
   const found = await tx.casinoSeed.findFirst({ where: { userId, active: true } });

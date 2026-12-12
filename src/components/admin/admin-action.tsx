@@ -7,6 +7,7 @@ import { parseCredits } from "@/lib/format";
 import {
   adjustCreditsAction,
   cancelEventAction,
+  setCasinoEdgeAction,
   setEventMarketsAction,
   setHouseMarginAction,
 } from "@/server/admin/actions";
@@ -189,32 +190,46 @@ export function AdjustCredits({ userId, name }: { userId: string; name: string }
   );
 }
 
-export function MarginForm({ bps }: { bps: number }) {
-  const id = `margem${useId()}`;
+function PercentForm({
+  bps,
+  label,
+  button,
+  hint,
+  example,
+  save,
+}: {
+  bps: number;
+  label: string;
+  button: string;
+  hint: string;
+  example: string;
+  save: (bps: number) => Promise<OpResult>;
+}) {
+  const id = `pct${useId()}`;
   const [result, setResult] = useState<OpResult | null>(null);
   const [pending, start] = useTransition();
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const text = String(new FormData(e.currentTarget).get("margin") ?? "").replace(",", ".");
+    const text = String(new FormData(e.currentTarget).get("pct") ?? "").replace(",", ".");
     const pct = Number(text);
-    if (!Number.isFinite(pct)) {
-      setResult({ ok: false, message: "Digite a margem em %, como 6 ou 6,5." });
+    if (!text.trim() || !Number.isFinite(pct)) {
+      setResult({ ok: false, message: `Digite a margem em %, como ${example}.` });
       return;
     }
-    start(async () => setResult(await setHouseMarginAction({ bps: Math.round(pct * 100) })));
+    start(async () => setResult(await save(Math.round(pct * 100))));
   }
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-margin`} className="font-medium">
-            Margem padrão (%)
+          <label htmlFor={`${id}-pct`} className="font-medium">
+            {label}
           </label>
           <Input
-            id={`${id}-margin`}
-            name="margin"
+            id={`${id}-pct`}
+            name="pct"
             inputMode="decimal"
             defaultValue={String(bps / 100).replace(".", ",")}
             aria-describedby={`${id}-hint`}
@@ -222,13 +237,39 @@ export function MarginForm({ bps }: { bps: number }) {
           />
         </div>
         <Button type="submit" disabled={pending}>
-          Salvar margem
+          {button}
         </Button>
       </div>
       <p id={`${id}-hint`} className="text-sm text-fg-muted">
-        Entre 2% e 15%. Vale para mercados novos vindos dos providers; os já publicados não mudam.
+        {hint}
       </p>
       <Status result={result} />
     </form>
+  );
+}
+
+export function MarginForm({ bps }: { bps: number }) {
+  return (
+    <PercentForm
+      bps={bps}
+      label="Margem padrão (%)"
+      button="Salvar margem"
+      example="6 ou 6,5"
+      hint="Entre 2% e 15%. Vale para mercados novos vindos dos providers; os já publicados não mudam."
+      save={(v) => setHouseMarginAction({ bps: v })}
+    />
+  );
+}
+
+export function CasinoEdgeForm({ bps }: { bps: number }) {
+  return (
+    <PercentForm
+      bps={bps}
+      label="Margem do crash e do mines (%)"
+      button="Salvar margem do cassino"
+      example="1 ou 1,5"
+      hint="Entre 0% e 5% (RTP de 100% a 95%). Vale para rodadas novas; cada rodada guarda a margem dela, e a conferência usa essa."
+      save={(v) => setCasinoEdgeAction({ bps: v })}
+    />
   );
 }

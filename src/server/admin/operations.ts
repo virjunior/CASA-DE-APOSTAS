@@ -6,6 +6,7 @@ import "server-only";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { formatCredits } from "@/lib/format";
 import { settleDue } from "@/server/betting/settle";
+import { CASINO_EDGE_DEFAULT_BPS, CASINO_EDGE_KEY, casinoEdgeBps } from "@/server/casino/casino";
 import { notify } from "@/server/notifications/notifications";
 import { InsufficientFundsError, postEntry } from "@/server/wallet/wallet";
 import { audit } from "./access";
@@ -164,5 +165,32 @@ export async function setHouseMargin(
       { bps },
     );
     return { ok: true, message: "Margem salva." } as const;
+  }, TX);
+}
+
+/** Margem do crash e do mines (D37). Vale para rodadas novas; a de cada rodada fica gravada nela. */
+export async function setCasinoEdge(
+  db: PrismaClient,
+  actorId: string,
+  bps: number,
+): Promise<OpResult> {
+  return db.$transaction(async (tx) => {
+    const before = await casinoEdgeBps(tx);
+    if (before === bps) return { ok: false, message: "A margem do cassino já é essa." } as const;
+    await tx.setting.upsert({
+      where: { key: CASINO_EDGE_KEY },
+      create: { key: CASINO_EDGE_KEY, value: bps },
+      update: { value: bps },
+    });
+    await audit(
+      tx,
+      actorId,
+      "setting.casinoEdge",
+      "Setting",
+      CASINO_EDGE_KEY,
+      { bps: before ?? CASINO_EDGE_DEFAULT_BPS },
+      { bps },
+    );
+    return { ok: true, message: "Margem do cassino salva." } as const;
   }, TX);
 }

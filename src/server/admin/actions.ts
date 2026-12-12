@@ -10,9 +10,11 @@ import {
   cancelEvent,
   MARGIN_RANGE_BPS,
   setEventMarkets,
+  setCasinoEdge,
   setHouseMargin,
   type OpResult,
 } from "./operations";
+import { CASINO_EDGE_RANGE_BPS } from "@/server/casino/casino";
 
 const DENIED: OpResult = { ok: false, message: "Sem permissão." };
 const INVALID: OpResult = { ok: false, message: "Dados inválidos." };
@@ -65,4 +67,14 @@ export async function setHouseMarginAction(raw: unknown): Promise<OpResult> {
     .safeParse(raw);
   if (!p.success) return { ok: false, message: "Margem entre 2% e 15%." };
   return run((actor) => setHouseMargin(prisma, actor, p.data.bps));
+}
+
+export async function setCasinoEdgeAction(raw: unknown): Promise<OpResult> {
+  const p = z
+    .object({
+      bps: z.number().int().min(CASINO_EDGE_RANGE_BPS.min).max(CASINO_EDGE_RANGE_BPS.max),
+    })
+    .safeParse(raw);
+  if (!p.success) return { ok: false, message: "Margem do cassino entre 0% e 5%." };
+  return run((actor) => setCasinoEdge(prisma, actor, p.data.bps));
 }

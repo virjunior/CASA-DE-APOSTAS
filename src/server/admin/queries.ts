@@ -1,6 +1,10 @@
 /** Leituras do admin. Quem chama já conferiu o acesso (`getAdmin`). */
 import "server-only";
+import type { CasinoGame } from "@/generated/prisma/client";
+import { casinoEdgeBps } from "@/server/casino/casino";
 import { prisma } from "@/server/db/prisma";
+import { BLACKJACK_RTP_BPS } from "@/server/domain/casino/blackjack";
+import { ROULETTE_RTP_BPS } from "@/server/domain/casino/roulette";
 import {
   bySport,
   dailySeries,
@@ -315,4 +319,68 @@ export async function listAudit(take = 60) {
 export async function houseMarginBps(): Promise<number> {
   const s = await prisma.setting.findUnique({ where: { key: "houseMarginBps" } });
   return typeof s?.value === "number" ? s.value : 600;
+}
+
+const CASINO_ORDER: { game: CasinoGame; name: string }[] = [
+  { game: "ROULETTE", name: "Roleta" },
+  { game: "BLACKJACK", name: "Blackjack" },
+  { game: "CRASH", name: "Crash" },
+  { game: "MINES", name: "Mines" },
+];
+
+/**
+ * GGR e RTP do cassino por jogo (D37), só rodadas encerradas no período. Teórico: roleta 36/37, blackjack com a
+ * estratégia básica (medido, D32), crash e mines pela margem atual (as rodadas antigas guardam a delas).
+ */
+export async function casinoDashboard(now: Date, days: number) {
+  const from = new Date(now.getTime() - days * DAY);
+  const [rows, open, edge] = await Promise.all([
+    prisma.casinoRound.groupBy({
+      by: ["game"],
+      where: { open: false, settledAt: { gte: from } },
+      _count: true,
+      _sum: { stakeCents: true, payoutCents: true },
+    }),
+    prisma.casinoRound.aggregate({
+      where: { open: true },
+      _count: true,
+      _sum: { stakeCents: true },
+    }),
+    casinoEdgeBps(prisma),
+  ]);
+  const theory: Record<CasinoGame, number> = {
+    ROULETTE: ROULETTE_RTP_BPS,
+    BLACKJACK: BLACKJACK_RTP_BPS,
+    CRASH: 10_000 - edge,
+    MINES: 10_000 - edge,
+  };
+  const games = CASINO_ORDER.map(({ game, name }) => {
+    const r = rows.find((x) => x.game === game);
+    const handleCents = r?._sum.stakeCents ?? 0;
+    const paidCents = r?._sum.payoutCents ?? 0;
+    return {
+      game,
+      name,
+      count: r?._count ?? 0,
+      handleCents,
+      paidCents,
+      ggrCents: handleCents - paidCents,
+      rtpBps: handleCents ? Math.round((paidCents * 10_000) / handleCents) : null,
+      theoryBps: theory[game],
+    };
+  });
+  const handleCents = games.reduce((a, g) => a + g.handleCents, 0);
+  const paidCents = games.reduce((a, g) => a + g.paidCents, 0);
+  return {
+    games,
+    total: {
+      count: games.reduce((a, g) => a + g.count, 0),
+      handleCents,
+      paidCents,
+      ggrCents: handleCents - paidCents,
+      rtpBps: handleCents ? Math.round((paidCents * 10_000) / handleCents) : null,
+    },
+    open: { count: open._count, stakeCents: open._sum.stakeCents ?? 0 },
+    edgeBps: edge,
+  };
 }

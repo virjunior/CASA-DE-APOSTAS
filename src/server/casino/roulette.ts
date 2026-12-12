@@ -8,11 +8,11 @@ import {
   MAX_ROULETTE_CHIPS,
   pocketColor,
   roulettePayoutCents,
-  spinPocket,
   validBet,
   type PocketColor,
   type RouletteChip,
 } from "@/server/domain/casino/roulette";
+import { spinPocket } from "@/server/domain/casino/draws";
 import { playInstant, type RoundResult } from "./casino";
 
 export type RouletteOutcome = { pocket: number; color: PocketColor };

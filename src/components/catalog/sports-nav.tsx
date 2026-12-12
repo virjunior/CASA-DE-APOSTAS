@@ -68,8 +68,8 @@ export async function SportsNav() {
         <p className={heading}>Cassino</p>
         <Link href="/cassino" className={item}>
           <Spade aria-hidden className="size-4 shrink-0 text-fg-muted" />
-          <span className="flex-1">Jogos de mesa</span>
-          <span className="text-xs text-fg-muted">roleta e 21</span>
+          <span className="flex-1">Jogos</span>
+          <span className="text-xs text-fg-muted">4 jogos</span>
         </Link>
       </div>
     </nav>

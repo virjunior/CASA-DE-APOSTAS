@@ -5,13 +5,13 @@ import {
   POCKETS,
   RED,
   roulettePayoutCents,
-  spinPocket,
   validBet,
   WHEEL_ORDER,
   winningPockets,
   wins,
   type RouletteBet,
 } from "./roulette";
+import { spinPocket } from "./draws";
 
 const ALL_BETS: RouletteBet[] = [
   ...Array.from({ length: POCKETS }, (_, n) => ({ kind: "straight" as const, n })),

@@ -11,6 +11,8 @@ import { notifyBlock, responsibleGuard } from "@/server/responsible/responsible"
 import { hit, RULES } from "@/server/security/rate-limit";
 import { blackjackAction, startBlackjack, type BjResult } from "./blackjack";
 import { rotateSeed, type FairState } from "./casino";
+import { startCrash, stepCrash, type CrashResult } from "./crash";
+import { minesAction, startMines, type MinesResult } from "./mines";
 import { spinRoulette, type SpinResult } from "./roulette";
 
 const cents = z.number().int().positive().max(100_000_000);
@@ -70,17 +72,18 @@ const startSchema = z.object({ requestId: z.string().uuid(), stakeCents: cents }
 
 export type BlackjackActionResult = BjResult | { ok: false; code: "AUTH" | "RATE" };
 
-async function guarded(
-  run: (userId: string, now: Date) => Promise<BjResult>,
-): Promise<BlackjackActionResult> {
+/** Sessão, rate limit do cassino e aviso de limite de jogo atingido; comum a blackjack, crash e mines. */
+async function guarded<R extends { ok: boolean }>(
+  run: (userId: string, now: Date) => Promise<R>,
+): Promise<R | { ok: false; code: "AUTH" | "RATE" }> {
   const session = await getSession();
   if (!session) return { ok: false, code: "AUTH" };
   if (!(await hit(prisma, `casino:${session.user.id}`, RULES.casino)))
     return { ok: false, code: "RATE" };
   const now = new Date();
   const result = await run(session.user.id, now);
-  // Como na roleta: sem refresh no meio da mão; a tela atualiza o saldo quando a rodada acaba.
-  if (!result.ok && result.code === "LIMIT") {
+  // Como na roleta: sem refresh no meio da rodada; a tela atualiza o saldo quando ela acaba.
+  if (!result.ok && "block" in result) {
     await notifyBlock(prisma, session.user.id, result.block as Block, now);
     refresh();
   }
@@ -107,4 +110,60 @@ export async function blackjackMoveAction(raw: unknown): Promise<BlackjackAction
   return guarded((userId, now) =>
     blackjackAction(prisma, userId, parsed.data, now, responsibleGuard()),
   );
+}
+
+const crashStartSchema = z.object({
+  requestId: z.string().uuid(),
+  stakeCents: cents,
+  autoX100: z.number().int().nullable(),
+});
+
+export type CrashActionResult = CrashResult | { ok: false; code: "AUTH" | "RATE" };
+
+export async function startCrashAction(raw: unknown): Promise<CrashActionResult> {
+  const parsed = crashStartSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, code: "INVALID", message: "Aposta inválida." };
+  return guarded((userId, now) => startCrash(prisma, userId, parsed.data, now, responsibleGuard()));
+}
+
+const roundSchema = z.object({ roundId: z.string().min(1).max(64) });
+
+/** Saque manual. Sem rate limit próprio além do do cassino: é um clique por rodada. */
+export async function cashOutCrashAction(raw: unknown): Promise<CrashActionResult> {
+  const parsed = roundSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, code: "INVALID", message: "Rodada inválida." };
+  // O instante do saque é o da chegada do pedido: lido antes de qualquer consulta.
+  const now = new Date();
+  const session = await getSession();
+  if (!session) return { ok: false, code: "AUTH" };
+  return stepCrash(prisma, session.user.id, { roundId: parsed.data.roundId, cashout: true }, now);
+}
+
+const minesStartSchema = z.object({
+  requestId: z.string().uuid(),
+  stakeCents: cents,
+  mineCount: z.number().int().min(1).max(24),
+});
+
+export type MinesActionResult = MinesResult | { ok: false; code: "AUTH" | "RATE" };
+
+export async function startMinesAction(raw: unknown): Promise<MinesActionResult> {
+  const parsed = minesStartSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, code: "INVALID", message: "Aposta inválida." };
+  return guarded((userId, now) => startMines(prisma, userId, parsed.data, now, responsibleGuard()));
+}
+
+const minesMoveSchema = z.object({
+  roundId: z.string().min(1).max(64),
+  move: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("reveal"), cell: z.number().int().min(0).max(24) }),
+    z.object({ kind: z.literal("cashout") }),
+  ]),
+  step: z.number().int().min(0).max(100),
+});
+
+export async function minesMoveAction(raw: unknown): Promise<MinesActionResult> {
+  const parsed = minesMoveSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, code: "INVALID", message: "Jogada inválida." };
+  return guarded((userId, now) => minesAction(prisma, userId, parsed.data, now));
 }

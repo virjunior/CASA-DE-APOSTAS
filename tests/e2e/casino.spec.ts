@@ -91,3 +91,79 @@ test.describe("blackjack", () => {
     await expectNoAxeViolations(page);
   });
 });
+
+test.describe("crash", () => {
+  test("saque automático e manual, com o saldo certo e a queda escondida em voo", async ({
+    page,
+  }) => {
+    test.slow();
+    await signUp(page, "crash");
+    await page.goto("/cassino");
+    await page.getByRole("link", { name: /Crash/ }).click();
+    await expect(page).toHaveURL(/\/cassino\/crash$/);
+
+    // Alvo 1,01×: 98% das rodadas sacam sozinhas em menos de 1 s; as outras caem em 1,00×.
+    await page.getByRole("radio", { name: "10,00", exact: true }).click();
+    await page.getByTestId("crash-auto").fill("1,01");
+    await page.getByTestId("crash-bet").click();
+    await expect(page.getByTestId("crash-outcome")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("balance")).toHaveText(/^(990,00|1\.000,10) créditos$/, {
+      timeout: 20_000,
+    });
+    await expectNoAxeViolations(page);
+
+    // Manual: se a rodada voa, o botão de sacar encerra.
+    await page.getByTestId("crash-auto").fill("");
+    await page.getByTestId("crash-bet").click();
+    const cashout = page.getByTestId("crash-cashout");
+    await expect(cashout.or(page.getByTestId("crash-outcome"))).toBeVisible({ timeout: 20_000 });
+    if (await cashout.isVisible()) {
+      await expectNoAxeViolations(page);
+      await cashout.click();
+    }
+    await expect(page.getByTestId("crash-outcome")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("list").filter({ hasText: "×" }).first()).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe("mines", () => {
+  test("abre uma casa e sai, ou acha a mina; o saldo acompanha", async ({ page }) => {
+    test.slow();
+    await signUp(page, "mines");
+    await page.goto("/cassino");
+    await page.getByRole("link", { name: /Mines/ }).click();
+    await expect(page).toHaveURL(/\/cassino\/mines$/);
+
+    await page.getByRole("radio", { name: "10,00", exact: true }).click();
+    await page.getByRole("radio", { name: "1", exact: true }).click();
+    await page.getByTestId("mines-start").click();
+    await expect(page.getByTestId("mines-cashout")).toBeVisible({ timeout: 20_000 });
+    await expectNoAxeViolations(page);
+
+    await page.getByTestId("mines-cell-12").click();
+    const cashout = page.getByTestId("mines-cashout");
+    // 1 mina: 24 em 25 de chance de a casa estar livre.
+    await expect(
+      cashout.and(page.getByText(/Sair com/)).or(page.getByTestId("mines-outcome")),
+    ).toBeVisible({
+      timeout: 20_000,
+    });
+    if (await page.getByTestId("mines-outcome").isHidden()) {
+      await expect(page.getByTestId("mines-cell-12")).toHaveAttribute("data-state", "safe");
+      // O foco fica na casa aberta (aria-disabled, não disabled).
+      await expect(page.getByTestId("mines-cell-12")).toBeFocused();
+      await cashout.click();
+    }
+    await expect(page.getByTestId("mines-outcome")).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('[data-state="mine"]')).toHaveCount(1);
+    await expect(page.getByTestId("balance")).toHaveText(/^(990,00|1\.000,31) créditos$/, {
+      timeout: 20_000,
+    });
+    await expectNoAxeViolations(page);
+  });
+});

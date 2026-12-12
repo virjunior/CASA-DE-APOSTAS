@@ -192,7 +192,11 @@ export function BlackjackGame({
       </p>
 
       <SessionClock startedAt={started} />
-      <FairPanel state={fair} onChange={setFair} />
+      <FairPanel
+        state={fair}
+        onChange={setFair}
+        formula="No blackjack, cada número vezes 52 dá uma carta, na ordem: você, banca, você, carta fechada da banca, e depois as que forem pedidas."
+      />
       <Rules />
     </div>
   );

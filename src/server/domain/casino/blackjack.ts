@@ -11,8 +11,8 @@
  * - Sem seguro e sem desistência.
  *
  * Funções puras: a carta vem de `draw(índice)`, então o mesmo estado e as mesmas sementes dão o mesmo jogo.
+ * O `draw` das sementes (`fairDraw`) fica em ./draws, que usa node:crypto e não vai para o navegador.
  */
-import { fairFloats, fairInt } from "./fair";
 
 /** Carta de 0 a 51: `rank = c % 13` (0 = ás, 9 = 10, 10–12 = J, Q, K), `suit = c / 13`. */
 export type Card = number;
@@ -95,20 +95,6 @@ export function handTotal(cards: readonly Card[]): { total: number; soft: boolea
 
 export const isBlackjack = (cards: readonly Card[]) =>
   cards.length === 2 && handTotal(cards).total === 21;
-
-/** Carta `index` da rodada `nonce`: um número do HMAC por carta, de 52. */
-export function blackjackCard(
-  serverSeed: string,
-  clientSeed: string,
-  nonce: number,
-  index: number,
-): Card {
-  return fairInt(fairFloats(serverSeed, clientSeed, nonce, index + 1)[index]!, 52);
-}
-
-export function fairDraw(serverSeed: string, clientSeed: string, nonce: number): Draw {
-  return (i) => blackjackCard(serverSeed, clientSeed, nonce, i);
-}
 
 const clone = (s: BjState): BjState => ({
   ...s,

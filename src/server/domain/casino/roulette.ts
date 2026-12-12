@@ -3,9 +3,8 @@
  *
  * Pagamento em "retorno total" (aposta incluída): número 36×, dúzia e coluna 3×, chances simples 2×.
  * No zero, toda chance simples, dúzia e coluna perde (sem "en prison"). Margem da casa: 1/37 ≈ 2,70% em
- * qualquer aposta, e RTP 36/37 ≈ 97,30%.
+ * qualquer aposta, e RTP 36/37 ≈ 97,30%. O sorteio da casa (`spinPocket`) fica em ./draws.
  */
-import { fairFloats, fairInt } from "./fair";
 
 export const POCKETS = 37;
 export const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
@@ -75,11 +74,6 @@ export function validBet(bet: RouletteBet): boolean {
 /** Chave estável de uma aposta (para juntar fichas no mesmo lugar). */
 export function betKey(bet: RouletteBet): string {
   return "n" in bet ? `${bet.kind}:${bet.n}` : bet.kind;
-}
-
-/** Casa sorteada a partir das sementes. */
-export function spinPocket(serverSeed: string, clientSeed: string, nonce: number): number {
-  return fairInt(fairFloats(serverSeed, clientSeed, nonce, 1)[0]!, POCKETS);
 }
 
 /** Quanto volta ao jogador (centavos inteiros: aposta × multiplicador, sem arredondamento). */

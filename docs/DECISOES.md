@@ -494,3 +494,28 @@ rolante:
   no Playwright, 0,002 com rede lenta.
 - **Boas práticas 96 no `/entrar`:** o zod v4 testa `Function("")` no 1º parse para decidir se compila; o CSP
   bloqueia e registra a violação. Não quebrava nada; `z.config({ jitless: true })` em `auth-forms.ts` desliga o teste.
+
+## D37 — Crash e Mines (fase 16c): rodada individual, margem no `Setting` e GGR no admin (12/12/2026)
+
+- **Bases pesquisadas:** nenhuma pronta servia inteira. Repositórios de crash/mines eram sem licença, Solana ou 3D;
+  o crate `fair` e os verificadores (MIT) serviram só de referência de fórmula; o crashdle (MIT) inspirou o canvas
+  com `requestAnimationFrame`. O código é daqui, em cima do `fairFloats` da D31.
+- **Crash individual, não coletivo:** cada aposta tem a sua rodada, sorteada pelo par de sementes do jogador. Um
+  crash coletivo pediria rodada global, cron/worker e sementes em cadeia — peso grande para uma demo de portfólio.
+  - Queda: `(1 − margem) / (1 − r)` em centésimos, conta em inteiros (`k = r·2³²`), entre 1,00× e 1.000×.
+    Chance de chegar a m = 0,99/m, então qualquer alvo devolve 99% (Vitest: grade de 1 milhão e 200 mil rodadas).
+  - Curva `e^(0,00006·ms)`; **vale o relógio do servidor**: saque manual ganha se chegar antes de `msToReach(queda)`.
+  - Fim da rodada **preguiçoso**: qualquer leitura (página, nova aposta, espera) fecha a rodada vencida, com
+    `settledAt` = instante real do fim. Rodada esquecida fecha sozinha na próxima visita.
+  - A tela espera o fim por **rota GET com long-poll** (`/api/casino/crash`, até 20 s, limite próprio de taxa), não
+    por server action: as actions do Next rodam em fila por cliente e a espera travaria o botão de sacar.
+  - O ponto de queda só vai para o navegador depois do fim (`crashView`).
+- **Mines:** 25 casas, 1–24 minas sorteadas sem reposição. Prêmio = aposta × (1 − margem) × C(25,k)/C(25−m,k), em
+  BigInt, com o teto de 1.000.000 de créditos do bilhete (ao chegar nele, sai sozinho). RTP exato de 99% em qualquer
+  estratégia. `steps` no pedido descarta clique repetido; minas só aparecem no fim.
+- **Margem no `Setting` `casinoEdgeBps`** (padrão 100 = 1%, de 0 a 5%), editável no admin com auditoria. Vale para
+  crash e mines; a margem de cada rodada fica gravada nela, para a conferência. Roleta e blackjack têm margem da regra.
+- **Admin:** tabela do cassino com rodadas, apostado, pago, GGR e RTP real × teórico por jogo (30 dias).
+- **Sorteios fora das regras (`draws.ts`):** as telas importam os módulos de regra; quando eles importavam `fair.ts`
+  (node:crypto), o Next embutia um polyfill de crypto de ~450 KB nas 4 páginas do cassino (já acontecia com roleta e
+  blackjack). Os sorteios foram para `draws.ts`, e o ESLint barra `fair`/`draws` em `components`, `hooks` e `lib`.

@@ -4,7 +4,8 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { hashSeed } from "@/server/domain/casino/fair";
-import { roulettePayoutCents, spinPocket } from "@/server/domain/casino/roulette";
+import { spinPocket } from "@/server/domain/casino/draws";
+import { roulettePayoutCents } from "@/server/domain/casino/roulette";
 import { NO_LIMITS } from "@/server/domain/responsible/limits";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
