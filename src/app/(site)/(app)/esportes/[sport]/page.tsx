@@ -7,7 +7,8 @@ import { EventList, EventListSkeleton, EventsByDay } from "@/components/catalog/
 import { FavoriteButton } from "@/components/catalog/favorite-button";
 import { FeaturedCard } from "@/components/catalog/featured-card";
 import { FeaturedStrip } from "@/components/catalog/featured-strip";
-import { PageHeading, SectionHeading } from "@/components/catalog/page-heading";
+import { LiveUpcomingTabs } from "@/components/catalog/live-upcoming-tabs";
+import { PageHeading } from "@/components/catalog/page-heading";
 import { SportChips } from "@/components/catalog/sport-chips";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSport, listLive, listUpcoming } from "@/server/catalog/queries";
@@ -92,27 +93,28 @@ async function SportContent({ slug }: { slug: string }) {
         </ul>
       </section>
 
-      {live.length ? (
-        <section aria-labelledby="live" className="flex flex-col gap-3">
-          <SectionHeading>
-            <span id="live">Ao vivo</span>
-          </SectionHeading>
-          <EventList events={live} now={v.now} favorites={v.favorites} showCompetition />
-        </section>
-      ) : null}
-
-      <section aria-labelledby="next" className="flex flex-col gap-3">
-        <SectionHeading>
-          <span id="next">{isRace ? "Próximos páreos" : "Próximos jogos"}</span>
-        </SectionHeading>
-        {upcoming.length ? (
-          <EventsByDay events={upcoming} now={v.now} favorites={v.favorites} showCompetition />
-        ) : (
-          <EmptyState title="Calendário vazio">
-            Nada marcado por enquanto. Volte mais tarde.
-          </EmptyState>
-        )}
-      </section>
+      <LiveUpcomingTabs
+        liveCount={live.length}
+        upcomingLabel={isRace ? "Próximos páreos" : "Próximos"}
+        live={
+          live.length ? (
+            <EventList events={live} now={v.now} favorites={v.favorites} showCompetition />
+          ) : (
+            <EmptyState title="Nada rolando agora">
+              Nenhum {isRace ? "páreo" : "jogo"} de {sport.name} em andamento. Veja os próximos.
+            </EmptyState>
+          )
+        }
+        upcoming={
+          upcoming.length ? (
+            <EventsByDay events={upcoming} now={v.now} favorites={v.favorites} showCompetition />
+          ) : (
+            <EmptyState title="Calendário vazio">
+              Nada marcado por enquanto. Volte mais tarde.
+            </EmptyState>
+          )
+        }
+      />
     </>
   );
 }

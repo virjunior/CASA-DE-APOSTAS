@@ -16,7 +16,10 @@ const isProd = process.env.NODE_ENV === "production";
 
 /** A caixa de +18 é conferida aqui também: o formulário sozinho não segura um POST direto na API. */
 const requireAdult = createAuthMiddleware(async (ctx) => {
-  if (ctx.path === "/sign-up/email" && (ctx.body as { adult?: unknown } | undefined)?.adult !== true) {
+  if (
+    ctx.path === "/sign-up/email" &&
+    (ctx.body as { adult?: unknown } | undefined)?.adult !== true
+  ) {
     throw new APIError("BAD_REQUEST", {
       code: "ADULT_REQUIRED",
       message: "Confirme que tem 18 anos ou mais.",

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   dayKey,
   formatCredits,
+  formatDayShort,
   formatKickoff,
   formatLine,
   formatOdd,
@@ -63,6 +64,11 @@ describe("datas no fuso de Brasília", () => {
     expect(formatKickoff(new Date("2026-12-12T01:30:00Z"), now)).toBe("Hoje 22:30");
     expect(formatKickoff(new Date("2026-12-12T22:00:00Z"), now)).toBe("Amanhã 19:00");
     expect(formatKickoff(new Date("2026-12-14T23:00:00Z"), now)).toMatch(/^seg\.?,? 14\/12 20:00$/);
+  });
+  it("formatDayShort cabe na coluna: hoje, amanhã ou dd/mm", () => {
+    expect(formatDayShort(new Date("2026-12-12T01:30:00Z"), now)).toBe("Hoje");
+    expect(formatDayShort(new Date("2026-12-12T22:00:00Z"), now)).toBe("Amanhã");
+    expect(formatDayShort(new Date("2026-12-14T23:00:00Z"), now)).toBe("14/12");
   });
 });
 

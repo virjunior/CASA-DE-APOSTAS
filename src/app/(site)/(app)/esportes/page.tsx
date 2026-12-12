@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { EmptyState } from "@/components/catalog/empty-state";
 import { EventList, EventListSkeleton } from "@/components/catalog/event-list";
 import { FeaturedCard } from "@/components/catalog/featured-card";
 import { FeaturedStrip } from "@/components/catalog/featured-strip";
+import { LiveUpcomingTabs } from "@/components/catalog/live-upcoming-tabs";
 import { PageHeading, SectionHeading } from "@/components/catalog/page-heading";
 import { SportChips } from "@/components/catalog/sport-chips";
-import { listLive, listSports, listUpcoming } from "@/server/catalog/queries";
+import { Button } from "@/components/ui/button";
+import { listLive, listSportsNow, listUpcomingBySport } from "@/server/catalog/queries";
 import { getViewer } from "@/server/catalog/viewer";
 import { pickFeatured } from "@/lib/featured";
 
@@ -30,15 +33,14 @@ export default function Page() {
 
 async function Overview() {
   const v = await getViewer();
-  const [live, sports] = await Promise.all([listLive(v.now, { take: 6 }), listSports(v.now)]);
-  const bySport = await Promise.all(
-    sports
-      .filter((s) => s.upcoming > 0)
-      .map(async (s) => ({
-        sport: s,
-        events: await listUpcoming(v.now, { sportSlug: s.slug, take: 5 }),
-      })),
-  );
+  const [live, sports, upcoming] = await Promise.all([
+    listLive(v.now, { take: 6 }),
+    listSportsNow(),
+    listUpcomingBySport(v.now, 5),
+  ]);
+  const bySport = sports
+    .map((s) => ({ sport: s, events: upcoming.get(s.slug) ?? [] }))
+    .filter((s) => s.events.length > 0);
   const featured = pickFeatured([...live, ...bySport.flatMap((s) => s.events)], 6);
   return (
     <>
@@ -49,30 +51,42 @@ async function Overview() {
           ))}
         </FeaturedStrip>
       ) : null}
-      <section aria-labelledby="ao-vivo" className="flex flex-col gap-3">
-        <SectionHeading href="/ao-vivo" linkLabel="Todos ao vivo">
-          <span id="ao-vivo">Ao vivo agora</span>
-        </SectionHeading>
-        {live.length ? (
-          <EventList events={live} now={v.now} favorites={v.favorites} showCompetition />
-        ) : (
-          <EmptyState title="Nenhum jogo rolando">
-            O apito ainda não soou. Os próximos estão logo abaixo.
-          </EmptyState>
-        )}
-      </section>
-      {bySport.map(({ sport, events }) => (
-        <section
-          key={sport.slug}
-          aria-labelledby={`sec-${sport.slug}`}
-          className="flex flex-col gap-3"
-        >
-          <SectionHeading href={`/esportes/${sport.slug}`} linkLabel={`Tudo de ${sport.name}`}>
-            <span id={`sec-${sport.slug}`}>{sport.name}</span>
-          </SectionHeading>
-          <EventList events={events} now={v.now} favorites={v.favorites} showCompetition />
-        </section>
-      ))}
+      <LiveUpcomingTabs
+        liveCount={live.length}
+        live={
+          live.length ? (
+            <div className="flex flex-col gap-3">
+              <EventList events={live} now={v.now} favorites={v.favorites} showCompetition />
+              <Button asChild variant="outline" className="self-start">
+                <Link href="/ao-vivo">Todos os jogos ao vivo</Link>
+              </Button>
+            </div>
+          ) : (
+            <EmptyState title="Nenhum jogo rolando">
+              O apito ainda não soou. Os próximos estão na outra aba.
+            </EmptyState>
+          )
+        }
+        upcoming={
+          <div className="flex flex-col gap-8">
+            {bySport.map(({ sport, events }) => (
+              <section
+                key={sport.slug}
+                aria-labelledby={`sec-${sport.slug}`}
+                className="flex flex-col gap-3"
+              >
+                <SectionHeading
+                  href={`/esportes/${sport.slug}`}
+                  linkLabel={`Tudo de ${sport.name}`}
+                >
+                  <span id={`sec-${sport.slug}`}>{sport.name}</span>
+                </SectionHeading>
+                <EventList events={events} now={v.now} favorites={v.favorites} showCompetition />
+              </section>
+            ))}
+          </div>
+        }
+      />
     </>
   );
 }

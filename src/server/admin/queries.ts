@@ -269,8 +269,7 @@ export async function risk(now: Date) {
   const topWinners = winners
     .map((w) => ({
       userId: w.userId,
-      netCents:
-        (w._sum.returnCents ?? 0) + (partial.get(w.userId) ?? 0) - (w._sum.stakeCents ?? 0),
+      netCents: (w._sum.returnCents ?? 0) + (partial.get(w.userId) ?? 0) - (w._sum.stakeCents ?? 0),
     }))
     .filter((w) => w.netCents > 0)
     .sort((a, b) => b.netCents - a.netCents)

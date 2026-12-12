@@ -31,7 +31,7 @@ test.describe("conta", () => {
     await page.getByRole("checkbox", { name: /18 anos/ }).check();
     await page.getByRole("button", { name: /Criar conta e ganhar/ }).click();
 
-    await expect(page).toHaveURL("/", { timeout: 30_000 });
+    await expect(page).toHaveURL("/esportes", { timeout: 30_000 });
     await expect(page.getByTestId("balance")).toHaveText("1.000,00 créditos");
 
     await page.getByRole("button", { name: "Sair" }).click();
@@ -44,10 +44,10 @@ test.describe("conta", () => {
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page.getByTestId("balance")).toHaveText("1.000,00 créditos", { timeout: 20_000 });
 
-    // Logado, a tela de entrada manda de volta para o início.
+    // Logado, a tela de entrada manda para a central de jogos.
     // O redirect acontece no meio do streaming: o goto é abortado de propósito, então espera-se a URL.
     await page.goto("/entrar", { waitUntil: "commit" }).catch(() => {});
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/esportes");
   });
 
   test("senha errada mostra o erro sem revelar se o e-mail existe", async ({ page }) => {
@@ -69,7 +69,10 @@ test.describe("conta", () => {
     await expect(page.getByText("Confirme que tem 18 anos ou mais.")).toBeVisible();
   });
 
-  test("cadastro direto na API sem confirmar +18 é recusado", async ({ request, baseURL }, info) => {
+  test("cadastro direto na API sem confirmar +18 é recusado", async ({
+    request,
+    baseURL,
+  }, info) => {
     const res = await request.post("/api/auth/sign-up/email", {
       data: { name: "Sem idade", email: uniqueEmail(`menor-${info.project.name}`), password },
       headers: { origin: baseURL!, "x-forwarded-for": ip },

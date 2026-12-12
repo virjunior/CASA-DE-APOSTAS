@@ -3,6 +3,7 @@
  * para o catálogo não envelhecer entre um seed e outro.
  */
 import "server-only";
+import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
 import { MAIN_MARKET, type MarketTypeName } from "@/lib/markets";
 import { prisma } from "@/server/db/prisma";
@@ -177,6 +178,9 @@ export async function listSports(now: Date): Promise<SportNav[]> {
   }));
 }
 
+/** Esportes com contagem no "agora" da requisição: menu lateral e faixa de chips dividem a mesma consulta. */
+export const listSportsNow = cache(() => listSports(new Date()));
+
 export async function getSport(slug: string) {
   return prisma.sport.findUnique({
     where: { slug },
@@ -224,6 +228,32 @@ export async function listUpcoming(
     opts.take ?? 200,
   );
   return keepMainMarketOnly(rows).map((r) => toCard(r, now));
+}
+
+/**
+ * Os próximos `take` jogos de cada esporte, para a visão geral. Uma consulta leve (id + esporte) escolhe os jogos e
+ * uma consulta completa carrega só eles: com o pool de 1 conexão do banco local, 7 consultas completas em fila
+ * levavam ~550 ms; assim, ~200 ms.
+ */
+export async function listUpcomingBySport(now: Date, take: number) {
+  const light = await prisma.event.findMany({
+    where: { startsAt: { gt: now }, status: { not: "CANCELLED" } },
+    orderBy: { startsAt: "asc" },
+    select: { id: true, competition: { select: { sport: { select: { slug: true } } } } },
+  });
+  const perSport = new Map<string, number>();
+  const ids = light
+    .filter((e) => {
+      const slug = e.competition.sport.slug;
+      const n = perSport.get(slug) ?? 0;
+      perSport.set(slug, n + 1);
+      return n < take;
+    })
+    .map((e) => e.id);
+  const cards = await listByIds(now, ids); // já vem por horário
+  const bySport = new Map<string, typeof cards>();
+  for (const c of cards) bySport.set(c.sport.slug, [...(bySport.get(c.sport.slug) ?? []), c]);
+  return bySport;
 }
 
 /** Resultados recentes de uma competição (encerrados pelo relógio). */

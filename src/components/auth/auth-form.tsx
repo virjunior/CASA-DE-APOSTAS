@@ -64,7 +64,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
       setFormError(authErrorMessage(error));
       return;
     }
-    router.push("/");
+    router.push("/esportes");
     router.refresh();
   }
 
@@ -164,7 +164,9 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
             type="button"
             variant="outline"
             size="lg"
-            onClick={() => authClient.signIn.social({ provider: "google", callbackURL: "/" })}
+            onClick={() =>
+              authClient.signIn.social({ provider: "google", callbackURL: "/esportes" })
+            }
           >
             Continuar com o Google
           </Button>

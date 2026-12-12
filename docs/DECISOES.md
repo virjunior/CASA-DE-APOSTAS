@@ -337,3 +337,26 @@ Saiu da revisão de acessibilidade e da revisão de lógica da fase 16.
 - **E2E com 4 workers:** o servidor único enfileira renders. `/esportes/futebol` custa ~0,55 s de CPU e gera
   385 KB de HTML (2 pedidos juntos: 1,1 s; 4: 2,4 s; 8: 4,5 s, medido com curl). O teste mais longo
   (limite de perda) ganhou `test.slow()`. O peso da página fica para a etapa do Lighthouse.
+
+## D30 — Central de jogos (fase 16b): entrada direta, abas e leituras únicas por pedido (12/12/2026)
+
+- **Logado cai na central:** `src/proxy.ts` (o `middleware` do Next 16) redireciona `/` para `/esportes` quando
+  há cookie de sessão (`getSessionCookie`, checagem otimista só do cookie). O login, o cadastro, o Google e o
+  `/entrar` logado também mandam para `/esportes`. A landing segue sendo a porta de quem não entrou.
+- **Abas Ao vivo / Próximos (Radix Tabs):** "Próximos" é a aba padrão, porque é onde a aposta pré-jogo acontece e
+  nem sempre há jogo ao vivo. A aba "Ao vivo" mostra a contagem. Quem quer só o ao vivo tem o `/ao-vivo`.
+- **Coluna fixa de data/hora (`w-14`)** à esquerda de cada linha ("Hoje"/"Amanhã"/"dd/mm" + hora), com a liga
+  embaixo dos times. A odd fica com rótulo e valor na mesma linha; empilha só abaixo de 4,5rem (container query).
+- **Cassino:** por enquanto só a porta de entrada (aba do menu, chip na faixa de esportes e página "em
+  construção" honesta com os jogos planejados). Os jogos são a fase 16c.
+- **`cache()` do React em `getSession`, `getViewer` e `listSportsNow`:** cada página lia a sessão 3 vezes e os
+  esportes 2–3 vezes (layout, menu, chips, página). Com 4 workers no E2E isso estourava os 5 s de espera.
+- **Catálogo vence:** os páreos do seed ficam a no máximo ~5 h do momento em que ele rodou. Depois disso o turfe
+  fica sem próximos e o E2E do turfe falha. Rodar `pnpm db:seed` antes da suíte quando o seed tiver mais de
+  algumas horas.
+- **Visão geral em 2 consultas (`listUpcomingBySport`):** com o cadastro caindo em `/esportes`, todo E2E passou a
+  renderizar a página mais pesada logo depois de criar a conta, e a suíte do desktop foi de 0 para 4–8 falhas
+  (medido contra o commit anterior, mesma máquina e mesmo banco; voltar o destino para "/" zerava a diferença).
+  Causa: 7 consultas completas, uma por esporte, em fila no pool de 1 conexão (~550 ms). Agora uma consulta leve
+  (id + esporte) escolhe os 5 de cada esporte e uma completa carrega só eles (~145 ms): `/esportes` foi de ~0,72 s
+  para ~0,31 s por pedido.

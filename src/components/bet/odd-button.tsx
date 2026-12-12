@@ -42,7 +42,7 @@ export function OddButton({
       disabled={suspended}
       aria-pressed={suspended ? undefined : selected}
       className={cn(
-        "group/odd @container relative h-12 min-w-0 rounded-sm border px-3 text-left transition-[background-color,border-color,color] duration-(--duration-fast) ease-standard",
+        "group/odd @container relative h-12 min-w-0 rounded-sm border px-2.5 text-left transition-[background-color,border-color,color] duration-(--duration-fast) ease-standard",
         "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none",
         selected
           ? "border-primary bg-primary text-primary-foreground"
@@ -52,11 +52,11 @@ export function OddButton({
         className,
       )}
     >
-      <span className="flex h-full items-center justify-between gap-2 @max-[8.5rem]:flex-col @max-[8.5rem]:items-start @max-[8.5rem]:justify-center @max-[8.5rem]:gap-0">
+      <span className="flex h-full items-center justify-between gap-2 @max-[4.5rem]:flex-col @max-[4.5rem]:items-start @max-[4.5rem]:justify-center @max-[4.5rem]:gap-0">
         <span
           aria-hidden={srLabel ? true : undefined}
           className={cn(
-            "max-w-full truncate text-sm @max-[8.5rem]:text-xs",
+            "max-w-full truncate text-sm @max-[4.5rem]:text-xs",
             selected ? "font-semibold" : "text-fg-muted",
           )}
         >

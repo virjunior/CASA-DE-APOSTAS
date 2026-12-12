@@ -78,7 +78,10 @@ export function syncProvidersSoon() {
       await syncProviders(prisma, new Date());
     } catch (e) {
       // Só nome e mensagem: o objeto inteiro pode trazer a URL com a chave da Odds API ou dados da query.
-      console.error("[providers] falha ao atualizar:", e instanceof Error ? e.name + ": " + e.message : "erro");
+      console.error(
+        "[providers] falha ao atualizar:",
+        e instanceof Error ? e.name + ": " + e.message : "erro",
+      );
     }
   });
 }

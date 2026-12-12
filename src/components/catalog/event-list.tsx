@@ -65,7 +65,7 @@ export function EventListSkeleton({ rows = 5 }: { rows?: number }) {
       {Array.from({ length: rows }, (_, i) => (
         <div
           key={i}
-          className="grid grid-cols-1 gap-3 border-b border-line px-4 py-3 last:border-b-0 md:grid-cols-[1fr_18rem]"
+          className="grid grid-cols-1 gap-3 border-b border-line px-4 py-3 last:border-b-0 md:grid-cols-[1fr_21rem]"
         >
           <div className="flex flex-col gap-2">
             <Skeleton className="h-3 w-20" />

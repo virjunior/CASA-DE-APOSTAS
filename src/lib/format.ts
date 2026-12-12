@@ -91,6 +91,20 @@ export function formatDayLabel(d: Date, now: Date): string {
   return weekdayFmt.format(d);
 }
 
+const shortDayFmt = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: TIME_ZONE,
+  day: "2-digit",
+  month: "2-digit",
+});
+
+/** Para a coluna estreita de horário: "Hoje", "Amanhã", "Ontem" ou "14/12". */
+export function formatDayShort(d: Date, now: Date): string {
+  const label = formatDayLabel(d, now);
+  return label === "Hoje" || label === "Amanhã" || label === "Ontem"
+    ? label
+    : shortDayFmt.format(d);
+}
+
 /** Cabeçalho de grupo: "Hoje · quinta-feira, 11 de dezembro". */
 export function formatDayHeading(d: Date, now: Date): string {
   const label = formatDayLabel(d, now);
