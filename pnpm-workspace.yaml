@@ -5,3 +5,7 @@ allowBuilds:
   "@prisma/engines": true
   esbuild: true
   "@embedded-postgres/windows-x64": true
+
+# O @prisma/config 7.10 fixa effect 3.20.0 (ReDoS, GHSA do Dependabot em 12/12/2026). Tirar quando o Prisma subir.
+overrides:
+  effect: ^3.22.1
