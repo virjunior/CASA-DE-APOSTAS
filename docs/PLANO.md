@@ -267,7 +267,7 @@ seleção; confirmação do cash out total sumindo com o cartão), corrigidos. L
 **Catálogo rolante** (D35): `pnpm db:roll` e o cron diário; unit 339 e E2E 106 verdes.
 
 Falta:
-- Lighthouse: `/esportes/futebol` feito (D36: desktop 97, a11y/boas práticas 100, lista em 30). Falta medir o
-  celular fora do Kaspersky (PageSpeed Insights) e passar nas outras telas (evento, apostas, cassino).
+- Lighthouse: feito nas telas principais (D36; desktop 95–100, acessib. 100). Falta só medir o celular fora do
+  Kaspersky (PageSpeed Insights, a cota anônima estourou em 12/12).
 - Checagem de +18 no cadastro pelo Google (`pnpm audit` já feito, limpo).
 - Conferir as telas no navegador.

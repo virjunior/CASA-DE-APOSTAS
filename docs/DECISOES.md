@@ -479,3 +479,18 @@ rolante:
 - **SEO 90 não é defeito:** com `generateMetadata` assíncrono o Next 16 manda `<title>`/description por streaming no
   `<body>`; o Lighthouse 12 não se anuncia como robô e só procura no `<head>`. Robôs de HTML (Bing, redes sociais)
   recebem no `<head>` (`htmlLimitedBots`); o Googlebot roda JS.
+
+**Outras telas, no site publicado** (desempenho/acessib./boas práticas/SEO):
+
+| Tela | Celular | Desktop |
+|---|---|---|
+| `/` | 88/100/100/100 | 95/100/100/100 |
+| `/evento/…` | 86/100/100/90 | 99/100/100/90 |
+| `/cassino` | 89/100/100/100 | 99/100/100/100 |
+| `/cassino/roleta` | 84/100/100/100 | 99/100/100/100 |
+| `/entrar` | 90/100/96/100 | 100/100/96/100 |
+
+- **CLS 0,95 no evento (desktop) foi acaso:** 1ª medição logo depois do deploy, a frio. Repetida 2 vezes: 99 e CLS 0;
+  no Playwright, 0,002 com rede lenta.
+- **Boas práticas 96 no `/entrar`:** o zod v4 testa `Function("")` no 1º parse para decidir se compila; o CSP
+  bloqueia e registra a violação. Não quebrava nada; `z.config({ jitless: true })` em `auth-forms.ts` desliga o teste.

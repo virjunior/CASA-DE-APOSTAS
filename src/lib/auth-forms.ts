@@ -1,6 +1,9 @@
 /** Validação dos formulários de entrada e cadastro, e tradução dos erros do Better Auth. */
 import { z } from "zod";
 
+// Sem isto o zod testa `Function("")` no 1º parse e o CSP do site registra violação de eval (D36).
+z.config({ jitless: true });
+
 const email = z
   .string()
   .trim()
