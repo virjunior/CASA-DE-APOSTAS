@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/server/db/prisma";
 import { getAdmin } from "./access";
+import { DEMO_ADMIN_MESSAGE } from "@/lib/demo";
 import { hit, RULES } from "@/server/security/rate-limit";
 import {
   adjustCredits,
@@ -25,6 +26,7 @@ const reason = z.string().trim().min(3).max(200);
 async function run(fn: (actorId: string) => Promise<OpResult>): Promise<OpResult> {
   const admin = await getAdmin();
   if (!admin) return DENIED;
+  if (admin.demo) return { ok: false, message: DEMO_ADMIN_MESSAGE };
   if (!(await hit(prisma, `admin:${admin.id}`, RULES.admin)))
     return { ok: false, message: "Muitos pedidos seguidos. Espere um minuto." };
   const r = await fn(admin.id);

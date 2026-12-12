@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
+import { DEMO_ADMIN_EMAIL, DEMO_PASSWORD, DEMO_USER_EMAIL } from "@/lib/demo";
 import {
   authErrorMessage,
   fieldErrors,
@@ -28,6 +29,20 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const signup = mode === "signup";
+
+  // Contas demo (D38): um clique entra, para quem visita o portfólio não precisar se cadastrar.
+  async function demoSignIn(email: string, to: string) {
+    setFormError(null);
+    setPending(true);
+    const { error } = await authClient.signIn.email({ email, password: DEMO_PASSWORD });
+    if (error) {
+      setPending(false);
+      setFormError(authErrorMessage(error));
+      return;
+    }
+    router.push(to);
+    router.refresh();
+  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -171,6 +186,44 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
             Continuar com o Google
           </Button>
         </>
+      )}
+
+      {!signup && (
+        <section
+          aria-labelledby={`${id}-demo`}
+          className="flex flex-col gap-3 rounded-md border border-line p-4"
+          data-testid="demo-accounts"
+        >
+          <h2 id={`${id}-demo`} className="font-medium">
+            Só olhando o portfólio?
+          </h2>
+          <p className="text-sm text-fg-muted">
+            Entre numa conta pronta. Senha das duas:{" "}
+            <code className="tabular font-mono text-fg">{DEMO_PASSWORD}</code>
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pending}
+              onClick={() => demoSignIn(DEMO_USER_EMAIL, "/esportes")}
+            >
+              Jogador demo
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pending}
+              onClick={() => demoSignIn(DEMO_ADMIN_EMAIL, "/admin")}
+            >
+              Admin demo (só leitura)
+            </Button>
+          </div>
+          <p className="text-xs text-fg-muted">
+            {DEMO_USER_EMAIL} · {DEMO_ADMIN_EMAIL}. Contas compartilhadas: senha e limites ficam
+            travados, e o saldo volta a 1.000 créditos todo dia.
+          </p>
+        </section>
       )}
 
       <p className="text-sm text-fg-muted">

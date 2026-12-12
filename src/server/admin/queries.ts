@@ -178,14 +178,15 @@ async function partialCashOuts(from: Date, userIds?: string[]) {
   return out;
 }
 
-export async function listUsers(q: string, now: Date) {
+/** `byEmail: false` (admin demo, D38): busca só pelo nome, para a busca não confirmar se um e-mail tem conta. */
+export async function listUsers(q: string, now: Date, byEmail = true) {
   const from = new Date(now.getTime() - 30 * DAY);
   const users = await prisma.user.findMany({
     where: q
       ? {
           OR: [
             { name: { contains: q, mode: "insensitive" } },
-            { email: { contains: q, mode: "insensitive" } },
+            ...(byEmail ? [{ email: { contains: q, mode: "insensitive" as const } }] : []),
           ],
         }
       : {},

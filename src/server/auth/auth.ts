@@ -4,9 +4,10 @@
  */
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { prisma } from "@/server/db/prisma";
+import { DEMO_LOCKED_MESSAGE, isDemoEmail } from "@/lib/demo";
 import { openWallet } from "@/server/wallet/wallet";
 
 const googleId = process.env.GOOGLE_CLIENT_ID;
@@ -14,8 +15,22 @@ const googleSecret = process.env.GOOGLE_CLIENT_SECRET;
 export const googleEnabled = Boolean(googleId && googleSecret);
 const isProd = process.env.NODE_ENV === "production";
 
-/** A caixa de +18 é conferida aqui também: o formulário sozinho não segura um POST direto na API. */
-const requireAdult = createAuthMiddleware(async (ctx) => {
+/** O que muda a conta em si: nas contas demo (login público), ninguém tranca a conta para os outros (D38). */
+const DEMO_LOCKED_PATHS = new Set([
+  "/change-password",
+  "/set-password",
+  "/change-email",
+  "/update-user",
+  "/delete-user",
+  "/revoke-session",
+  "/revoke-sessions",
+  "/revoke-other-sessions",
+  "/link-social",
+  "/unlink-account",
+]);
+
+const beforeHook = createAuthMiddleware(async (ctx) => {
+  // A caixa de +18 é conferida aqui também: o formulário sozinho não segura um POST direto na API.
   if (
     ctx.path === "/sign-up/email" &&
     (ctx.body as { adult?: unknown } | undefined)?.adult !== true
@@ -24,6 +39,12 @@ const requireAdult = createAuthMiddleware(async (ctx) => {
       code: "ADULT_REQUIRED",
       message: "Confirme que tem 18 anos ou mais.",
     });
+  }
+  if (DEMO_LOCKED_PATHS.has(ctx.path)) {
+    const session = await getSessionFromCtx(ctx);
+    if (isDemoEmail(session?.user.email)) {
+      throw new APIError("FORBIDDEN", { code: "DEMO_LOCKED", message: DEMO_LOCKED_MESSAGE });
+    }
   }
 });
 
@@ -57,7 +78,7 @@ export const auth = betterAuth({
     // `customRules` condicional derruba a inferência do campo `role` na sessão.
     customRules: { "/sign-up/*": isProd ? { window: 3600, max: 5 } : { window: 10, max: 3 } },
   },
-  hooks: { before: requireAdult },
+  hooks: { before: beforeHook },
   databaseHooks: {
     user: {
       create: {

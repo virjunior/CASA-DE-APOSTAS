@@ -255,6 +255,10 @@ o `.gitignore`).
 - [x] Repositório pronto para ficar público: histórico sem segredo, `LICENSE` com todos os direitos reservados.
 - [x] Catálogo rolante (D35): o cron diário cria 7 dias à frente e limpa o antigo sem aposta. Em produção começa
   no primeiro cron depois do deploy.
+- [x] Contas demo (D38): jogador e admin só leitura, um clique na tela de entrar. Em produção aparecem no primeiro
+  cron depois do deploy; para não esperar, rodar `pnpm db:demo` com o `DATABASE_URL` do Neon (mesmo jeito das
+  migrações acima).
+- [ ] README com prints, GIF e diagrama.
 
 ## Fase 16: onde parou (12/12/2026)
 

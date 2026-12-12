@@ -14,6 +14,7 @@ import {
   type DepositResult,
 } from "./responsible";
 import { hit, RULES } from "@/server/security/rate-limit";
+import { isDemoEmail } from "@/lib/demo";
 
 const amount = z.number().int().positive().max(100_000_000).nullable();
 
@@ -34,13 +35,15 @@ const limitsSchema = z.object({
 
 export type SaveLimitsActionResult =
   | { ok: true; pending: Partial<Limits> | null; pendingFrom: string | null }
-  | { ok: false; code: "AUTH" | "INVALID" | "RATE" };
+  | { ok: false; code: "AUTH" | "INVALID" | "RATE" | "DEMO" };
 
 export async function saveLimitsAction(raw: unknown): Promise<SaveLimitsActionResult> {
   const parsed = limitsSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, code: "INVALID" };
   const session = await getSession();
   if (!session) return { ok: false, code: "AUTH" };
+  // Conta demo (D38): limites travados, senão um visitante tranca a conta para os outros.
+  if (isDemoEmail(session.user.email)) return { ok: false, code: "DEMO" };
   if (!(await hit(prisma, `limits:${session.user.id}`, RULES.limits)))
     return { ok: false, code: "RATE" };
   const r = await saveLimits(prisma, session.user.id, parsed.data, new Date());
@@ -57,11 +60,12 @@ const excludeSchema = z.object({
 
 export async function selfExcludeAction(
   raw: unknown,
-): Promise<{ ok: true; until: string } | { ok: false; code: "AUTH" | "INVALID" }> {
+): Promise<{ ok: true; until: string } | { ok: false; code: "AUTH" | "INVALID" | "DEMO" }> {
   const parsed = excludeSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, code: "INVALID" };
   const session = await getSession();
   if (!session) return { ok: false, code: "AUTH" };
+  if (isDemoEmail(session.user.email)) return { ok: false, code: "DEMO" };
   const until = await selfExclude(prisma, session.user.id, parsed.data.days, new Date());
   refresh();
   return { ok: true, until: until.toISOString() };

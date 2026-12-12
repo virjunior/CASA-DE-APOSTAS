@@ -3,6 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { connection } from "next/server";
 import { formatCredits, formatKickoff, formatOdd } from "@/lib/format";
+import { personLabel } from "@/lib/demo";
 import { getAdmin } from "@/server/admin/access";
 import { risk } from "@/server/admin/queries";
 
@@ -16,7 +17,8 @@ export default function Page() {
 
 async function Content() {
   await connection();
-  if (!(await getAdmin())) return null;
+  const admin = await getAdmin();
+  if (!admin) return null;
   const now = new Date();
   const r = await risk(now);
 
@@ -109,7 +111,7 @@ async function Content() {
                 className="flex justify-between gap-3 border-b border-line px-4 py-2 last:border-b-0"
               >
                 <span className="min-w-0 truncate">
-                  {w.user ? `${w.user.name} · ${w.user.email}` : w.userId}
+                  {w.user ? personLabel(w.user, admin.demo, " · ") : w.userId}
                 </span>
                 <span className="tabular font-mono">+{formatCredits(w.netCents)}</span>
               </li>

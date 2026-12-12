@@ -6,6 +6,7 @@ import { AdminNav } from "@/components/admin/admin-nav";
 import { EmptyState } from "@/components/catalog/empty-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DEMO_ADMIN_MESSAGE } from "@/lib/demo";
 import { getAdmin } from "@/server/admin/access";
 
 export const metadata: Metadata = { title: "Admin | Crava Bet", robots: { index: false } };
@@ -51,6 +52,11 @@ async function Gate({ children }: { children: ReactNode }) {
           Admin · <span className="text-fg">{admin.name}</span>
         </p>
         <AdminNav />
+        {admin.demo ? (
+          <p className="rounded-md border border-line px-4 py-3 text-sm" data-testid="admin-demo">
+            {DEMO_ADMIN_MESSAGE} Nomes e e-mails das contas aparecem mascarados.
+          </p>
+        ) : null}
       </div>
       {children}
     </>

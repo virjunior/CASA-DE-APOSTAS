@@ -2,6 +2,7 @@
 
 import { useId, useState, useTransition, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { DEMO_LOCKED_MESSAGE } from "@/lib/demo";
 import { selfExcludeAction } from "@/server/responsible/actions";
 
 const OPTIONS = [
@@ -27,7 +28,14 @@ export function SelfExclusionForm() {
     setError(null);
     startTransition(async () => {
       const r = await selfExcludeAction({ days: Number(fd.get("days")), confirm: true });
-      if (!r.ok) setError(r.code === "AUTH" ? "Entre na sua conta." : "Escolha um prazo.");
+      if (!r.ok)
+        setError(
+          r.code === "AUTH"
+            ? "Entre na sua conta."
+            : r.code === "DEMO"
+              ? DEMO_LOCKED_MESSAGE
+              : "Escolha um prazo.",
+        );
     });
   }
 

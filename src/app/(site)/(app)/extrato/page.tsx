@@ -132,9 +132,7 @@ async function LedgerContent({
                   data-testid="ledger-entry"
                 >
                   <div className="min-w-0">
-                    <p className="font-medium">
-                      {entryLabel(e.type, e.refType)}
-                    </p>
+                    <p className="font-medium">{entryLabel(e.type, e.refType)}</p>
                     <p className="text-xs text-fg-muted">
                       <time dateTime={e.createdAt.toISOString()}>
                         {formatKickoff(e.createdAt, now)}

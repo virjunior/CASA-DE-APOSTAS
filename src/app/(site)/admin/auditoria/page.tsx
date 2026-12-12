@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { connection } from "next/server";
 import { formatKickoff } from "@/lib/format";
+import { personLabel } from "@/lib/demo";
 import { getAdmin } from "@/server/admin/access";
 import { listAudit } from "@/server/admin/queries";
 
@@ -25,7 +26,8 @@ export default function Page() {
 
 async function Content() {
   await connection();
-  if (!(await getAdmin())) return null;
+  const admin = await getAdmin();
+  if (!admin) return null;
   const now = new Date();
   const logs = await listAudit();
 
@@ -56,7 +58,7 @@ async function Content() {
                 </span>
               </p>
               <p className="text-sm text-fg-muted">
-                {l.actor ? `${l.actor.name} (${l.actor.email})` : "conta apagada"} ·{" "}
+                {l.actor ? personLabel(l.actor, admin.demo) : "conta apagada"} ·{" "}
                 <time dateTime={l.createdAt.toISOString()}>{formatKickoff(l.createdAt, now)}</time>
               </p>
               <dl className="grid gap-1 text-xs sm:grid-cols-2">

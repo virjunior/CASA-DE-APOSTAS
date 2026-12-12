@@ -519,3 +519,21 @@ rolante:
 - **Sorteios fora das regras (`draws.ts`):** as telas importam os módulos de regra; quando eles importavam `fair.ts`
   (node:crypto), o Next embutia um polyfill de crypto de ~450 KB nas 4 páginas do cassino (já acontecia com roleta e
   blackjack). Os sorteios foram para `draws.ts`, e o ESLint barra `fair`/`draws` em `components`, `hooks` e `lib`.
+
+## D38 — Contas demo para quem visita o portfólio (12/12/2026)
+
+- **Duas contas com senha pública** na tela de entrar, com um clique: `demo@crava.example` (jogador) e
+  `admin@crava.example` (admin só leitura), senha `crava-demo-2026`. Domínio `.example` (reservado, RFC 2606): não
+  existe caixa de e-mail de ninguém por trás. Constantes em `src/lib/demo.ts` (puro, as telas usam);
+  criação/restauração em `src/server/demo/demo.ts`.
+- **Ninguém tranca a conta para os outros:** hook `before` do Better Auth recusa (403 `DEMO_LOCKED`) troca de senha,
+  de e-mail, apagar conta, revogar sessões e vincular conta. Limites e autoexclusão recusam na action, com aviso na
+  tela. Apostar e jogar valem normalmente.
+- **Admin demo só lê:** todas as ações do admin recusam com aviso; faixa fixa no topo do painel. Nome e e-mail das
+  outras contas aparecem mascarados (usuários, risco, auditoria) e a busca é só por nome, para não dar para
+  descobrir e-mail tentando.
+- **Restauração diária:** o cron (`/api/cron/sync`) e `pnpm db:demo` criam as contas se faltarem e devolvem senha,
+  papel, limites zerados e saldo a 1.000 créditos (lançamento `ADJUST`/`DemoReset` no extrato). Idempotente.
+  Hash estragado faz o `verifyPassword` lançar erro: tratado como senha errada e regravado.
+- **E2E:** o `global-setup` restaura as contas uma vez (num `beforeAll` seriam 4 scripts disputando o mesmo e-mail);
+  cada teste entra de um IP fictício (`freshIp`), por causa do limite de 3 logins a cada 10 s por IP.

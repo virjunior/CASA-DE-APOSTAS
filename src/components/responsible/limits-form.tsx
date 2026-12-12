@@ -2,6 +2,7 @@
 
 import { useId, useState, useTransition, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { DEMO_LOCKED_MESSAGE } from "@/lib/demo";
 import { Input } from "@/components/ui/input";
 import { formatCredits, formatDateTime, parseCredits } from "@/lib/format";
 import type { Limits } from "@/server/domain/responsible/limits";
@@ -80,9 +81,11 @@ export function LimitsForm({ limits }: { limits: Limits }) {
         setStatus(
           r.code === "AUTH"
             ? "Entre na sua conta para salvar."
-            : r.code === "RATE"
-              ? "Muitos pedidos seguidos. Espere um minuto e tente de novo."
-              : "Algo não confere. Revise os campos.",
+            : r.code === "DEMO"
+              ? DEMO_LOCKED_MESSAGE
+              : r.code === "RATE"
+                ? "Muitos pedidos seguidos. Espere um minuto e tente de novo."
+                : "Algo não confere. Revise os campos.",
         );
         return;
       }
