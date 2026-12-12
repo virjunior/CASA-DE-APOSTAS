@@ -30,7 +30,7 @@ Decisões e o motivo de cada uma: [DECISOES.md](DECISOES.md).
 | 13 | **Admin:** dashboard (volume, GGR, payout, margem real×teórica, gráficos), gestão, risco, auditoria | ações de admin geram AuditLog | ✅ 11/12/2026 `1e7f799` |
 | 14 | **Conteúdo:** "Como funcionam as odds" + calculadora; estatísticas (forma, H2H, tabela) | calculadora testada | ✅ 11/12/2026 `7ce4027` |
 | 15 | **Landing premium:** preloader, R3F, Lenis, GSAP/SplitText, cursor magnético, transições | Lighthouse ≥ 90 na landing; reduced-motion ok | ✅ 11/12/2026 `fd93700` |
-| 16 | **Qualidade:** E2E completo (cadastro→múltipla→ao vivo→cash out→liquidação→extrato), rate limit, revisão a11y/segurança, caixa de ferramentas de teste | tudo verde, achados corrigidos | ⬜ |
+| 16 | **Qualidade:** E2E completo (cadastro→múltipla→ao vivo→cash out→liquidação→extrato), rate limit, revisão a11y/segurança, caixa de ferramentas de teste | tudo verde, achados corrigidos | 🟨 em andamento (ver "Fase 16: onde parou") |
 | 17 | **Deploy** (Neon + Vercel) + README com prints, GIF, diagrama; usuários demo e admin | link público funcionando | ⬜ |
 
 Legenda: ⬜ a fazer · 🟨 em andamento · ✅ concluída (com data e hash do commit)
@@ -177,3 +177,14 @@ docker-compose.yml, .env.example, CLAUDE.md, README.md
 | GSAP + SplitText | grátis desde 2025 | | conferir licença na fase 15 |
 
 Custo previsto: **R$ 0/mês**. Domínio próprio é opcional.
+
+## Fase 16: onde parou (12/12/2026)
+
+Feito: 3 revisões (lógica, segurança, a11y); cash out corrigido (D27, `35d795d`); landing sem prefetch.
+Lint, typecheck e unit (278) verdes. **E2E não foi rodado de novo depois do prefetch** — antes dele, 91 ok e 3 falhas por tempo (history "aposta aparece em aberto", responsible "limite de perda"), atribuídas à rajada de prefetch no banco serial. Primeiro passo ao voltar: `pnpm e2e`.
+
+Falta, dos achados:
+- **Lógica:** corrida nos limites de jogo responsável e no depósito demo (`SELECT … FOR UPDATE` na carteira ou Serializable); admin net30/topWinners ignoram cash out parcial (queries.ts); db:markets cria mercados avançados em jogo de provider real; limite de sessão zera no logout.
+- **Segurança:** headers + CSP e `poweredByHeader:false`; rate limit do Better Auth no banco + regra de cadastro; SSE `/api/live` com limite (20 ids, por IP); `exoticSelectionAction` sem sessão; rate limit nas server actions; +18 validado no servidor; mensagem que revela e-mail cadastrado; chave da Odds API na URL; BETTER_AUTH_URL/trustedOrigins no deploy; console.error com objeto inteiro.
+- **A11y:** foco perdido no bilhete e no cash out; mudança de odd no bilhete não anunciada; erro de stake sem aria-invalid/describedby; nome do botão de odd "1/X/2"; anel de foco invisível em chip selecionado (ring-offset); role="radio" sem setas; live regions falantes demais e montadas junto com o conteúdo; sheet do bilhete não devolve o foco; anel cortado nas faixas roláveis; sem pausa no campo 3D e na pista; aria-label em `<p>` do placar.
+- **Resto da fase:** E2E da jornada completa; Lighthouse; catálogo rolante para o banco de dev não envelhecer; erro 08P01 de prepared statement.
