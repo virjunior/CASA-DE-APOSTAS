@@ -14,7 +14,7 @@ export function eventTitle(e: Pick<EventCard, "home" | "away" | "name" | "compet
 }
 
 /** Rótulo curto dentro do botão de odd, na lista: 1 · X · 2 no futebol, nome curto nos outros. */
-function shortLabel(code: string, label: string, e: EventCard) {
+export function shortLabel(code: string, label: string, e: EventCard) {
   if (code === "HOME") return e.sport.slug === "futebol" ? "1" : (e.home?.shortName ?? label);
   if (code === "AWAY") return e.sport.slug === "futebol" ? "2" : (e.away?.shortName ?? label);
   if (code === "DRAW") return "X";

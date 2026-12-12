@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { EmptyState } from "@/components/catalog/empty-state";
 import { EventList, EventListSkeleton } from "@/components/catalog/event-list";
+import { FeaturedCard } from "@/components/catalog/featured-card";
+import { FeaturedStrip } from "@/components/catalog/featured-strip";
 import { PageHeading, SectionHeading } from "@/components/catalog/page-heading";
 import { SportChips } from "@/components/catalog/sport-chips";
 import { listLive, listSports, listUpcoming } from "@/server/catalog/queries";
 import { getViewer } from "@/server/catalog/viewer";
+import { pickFeatured } from "@/lib/featured";
 
 export const metadata: Metadata = { title: "Esportes | Crava Bet" };
 
@@ -36,8 +39,16 @@ async function Overview() {
         events: await listUpcoming(v.now, { sportSlug: s.slug, take: 5 }),
       })),
   );
+  const featured = pickFeatured([...live, ...bySport.flatMap((s) => s.events)], 6);
   return (
     <>
+      {featured.length ? (
+        <FeaturedStrip title="Em destaque">
+          {featured.map((e) => (
+            <FeaturedCard key={e.id} event={e} now={v.now} />
+          ))}
+        </FeaturedStrip>
+      ) : null}
       <section aria-labelledby="ao-vivo" className="flex flex-col gap-3">
         <SectionHeading href="/ao-vivo" linkLabel="Todos ao vivo">
           <span id="ao-vivo">Ao vivo agora</span>

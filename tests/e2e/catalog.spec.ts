@@ -10,7 +10,8 @@ test.describe("catálogo", () => {
     await page.goto("/esportes/futebol");
     await expect(page.getByRole("heading", { level: 1, name: "Futebol" })).toBeVisible();
     await page
-      .getByRole("link", { name: /Liga Nacional A/ })
+      // Começa com o nome: os cards de destaque também citam a liga, mas depois do horário.
+      .getByRole("link", { name: /^Liga Nacional A/ })
       .first()
       .click();
     await expect(page.getByRole("heading", { level: 1, name: "Liga Nacional A" })).toBeVisible();

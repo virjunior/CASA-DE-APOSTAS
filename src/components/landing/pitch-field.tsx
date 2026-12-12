@@ -86,7 +86,7 @@ const fragment = /* glsl */ `
 const cssVar = (name: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-function Field({ theme }: { theme: string | undefined }) {
+function Field({ theme, scrollLinked }: { theme: string | undefined; scrollLinked: boolean }) {
   // Cores do tema atual (os tokens mudam com a classe .dark); lidas de novo quando o tema troca.
   const { base, accent } = useMemo(
     () => ({ base: cssVar("--crava-fg-muted"), accent: cssVar("--crava-accent-ink") }),
@@ -146,7 +146,8 @@ function Field({ theme }: { theme: string | undefined }) {
     u.uBase.value.set(base);
     u.uAccent.value.set(accent);
     // Scroll: de 0 (topo) a 1 (uma tela abaixo). Inclina até a vista de cima e apaga.
-    const p = Math.min(1, window.scrollY / Math.max(1, size.height));
+    // Fora da landing (faixa de destaques) o campo fica parado na inclinação inicial.
+    const p = scrollLinked ? Math.min(1, window.scrollY / Math.max(1, size.height)) : 0;
     group.current.rotation.x = THREE.MathUtils.lerp(-1.02, -0.05, p);
     group.current.position.y = THREE.MathUtils.lerp(-1, 8, p);
     const fadeTarget = 1 - p * 0.85;
@@ -180,22 +181,28 @@ function Field({ theme }: { theme: string | undefined }) {
 export default function PitchField({
   theme,
   paused,
+  scrollLinked = true,
+  cameraZ = 50,
 }: {
   theme: string | undefined;
   /** Fora da tela: para de desenhar, sem perder o contexto WebGL. */
   paused: boolean;
+  /** Landing: o scroll inclina e apaga o campo. Na faixa de destaques, não. */
+  scrollLinked?: boolean;
+  /** Distância da câmera: menor aproxima o campo (faixa baixa e larga). */
+  cameraZ?: number;
 }) {
   return (
     <Canvas
       frameloop={paused ? "never" : "always"}
       aria-hidden
       dpr={[1, 1.5]}
-      camera={{ position: [0, 0, 50], fov: 50, near: 1, far: 300 }}
+      camera={{ position: [0, 0, cameraZ], fov: 50, near: 1, far: 300 }}
       gl={{ antialias: false, alpha: true, powerPreference: "low-power" }}
       eventSource={typeof document !== "undefined" ? document.body : undefined}
       eventPrefix="client"
     >
-      <Field theme={theme} />
+      <Field theme={theme} scrollLinked={scrollLinked} />
     </Canvas>
   );
 }

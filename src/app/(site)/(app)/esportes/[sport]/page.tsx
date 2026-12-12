@@ -5,11 +5,14 @@ import { Suspense } from "react";
 import { EmptyState } from "@/components/catalog/empty-state";
 import { EventList, EventListSkeleton, EventsByDay } from "@/components/catalog/event-list";
 import { FavoriteButton } from "@/components/catalog/favorite-button";
+import { FeaturedCard } from "@/components/catalog/featured-card";
+import { FeaturedStrip } from "@/components/catalog/featured-strip";
 import { PageHeading, SectionHeading } from "@/components/catalog/page-heading";
 import { SportChips } from "@/components/catalog/sport-chips";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSport, listLive, listUpcoming } from "@/server/catalog/queries";
 import { getViewer } from "@/server/catalog/viewer";
+import { pickFeatured } from "@/lib/featured";
 
 export async function generateMetadata({
   params,
@@ -44,10 +47,19 @@ async function SportContent({ slug }: { slug: string }) {
     listUpcoming(v.now, { sportSlug: slug, take: 60 }),
   ]);
   const isRace = sport.kind === "RACING";
+  const featured = isRace ? [] : pickFeatured([...live, ...upcoming], 6);
 
   return (
     <>
       <PageHeading title={sport.name} crumbs={[{ href: "/esportes", label: "Esportes" }]} />
+
+      {featured.length > 1 ? (
+        <FeaturedStrip title={`Destaques de ${sport.name}`}>
+          {featured.map((e) => (
+            <FeaturedCard key={e.id} event={e} now={v.now} />
+          ))}
+        </FeaturedStrip>
+      ) : null}
 
       <section aria-labelledby="comps" className="flex flex-col gap-3">
         <h2 id="comps" className="sr-only">
