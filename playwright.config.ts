@@ -9,6 +9,9 @@ const BASE_URL = `http://localhost:${PORT}`;
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
+  // Fixo em 4: o padrão é metade dos núcleos, e num processador de 16 threads isso dá 8 navegadores contra um
+  // servidor só. Com 8, cada render leva ~4,5 s (D29) e os testes que esperam 5 s falhavam 3–4 por rodada.
+  workers: 4,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: "list",
