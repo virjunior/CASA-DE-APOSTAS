@@ -1,0 +1,53 @@
+# CI do Crava Bet (D48): lint, typecheck e Vitest (unidade + banco) a cada push e pull request.
+# Banco: Postgres 17 num container de serviço, com as migrações e o seed do projeto. Os dados são descartáveis;
+# o segredo abaixo é só de teste e não é o da Vercel. O E2E (Playwright) fica fora: roda local com `pnpm e2e`.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: crava
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/crava?sslmode=disable
+      SHADOW_DATABASE_URL: ""
+      BETTER_AUTH_SECRET: segredo-so-do-ci-nao-e-o-da-vercel
+      BETTER_AUTH_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # versão do pnpm vem do "packageManager" do package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      # O postinstall gera o client do Prisma e baixa as fontes do Fontshare (D10).
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prisma migrate deploy
+      - run: pnpm db:seed
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test

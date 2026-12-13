@@ -771,3 +771,28 @@ depois de 10 códigos errados seguidos. O cookie da 2ª etapa vale 10 min.
 (`tests/e2e/totp.ts`, RFC 6238 com `node:crypto`), confirma; sai e entra — sem o código não há sessão, código errado
 dá erro, o certo entra; entra de novo com um código de recuperação; desliga. Outro teste: conta demo recebe 403 na
 API. Mensagens de erro do plugin traduzidas em `authErrorMessage` (Vitest).
+
+## D48 — Segurança do repositório no GitHub e CI (13/12/2026)
+
+Conferido pela API do GitHub em 13/12/2026 (repositório público). **Nenhum alerta aberto** (Dependabot, CodeQL,
+segredos).
+
+| Item | Situação | Por quê |
+|---|---|---|
+| Secret scanning + push protection | ligado | barra push com chave ou senha (o `.env` nunca entra no git) |
+| Dependabot alerts + security updates | ligado | o override do `effect` (pnpm-workspace.yaml) veio de um alerta dele |
+| CodeQL, configuração padrão (semanal) | ligado | JavaScript/TypeScript |
+| Licença | "todos os direitos reservados", só consulta | portfólio, não projeto aberto |
+| **CI (GitHub Actions)** | **adicionado aqui** | ver abaixo |
+| Ruleset na `main`: bloquear force push e exclusão | sugerido ao usuário (clique dele) | um `push --force` errado apaga o histórico |
+| Private vulnerability reporting | sugerido ao usuário (clique dele) | falha reportada em particular, não em issue pública |
+| Dependabot version updates | recusado | um PR por biblioteca nova: barulho demais para portfólio |
+| Padrões genéricos de segredo e checagem de validade | recusado | costumam pedir o Secret Protection pago; o push protection cobre o principal |
+| Copilot code review | recusado | exige plano pago |
+| Exigir PR na `main` | recusado | projeto de uma pessoa, commit direto |
+
+**CI** (`.github/workflows/ci.yml`): a cada push na `main` e a cada PR roda `lint`, `typecheck` e `pnpm test`
+(unidade e banco) contra um Postgres 17 em container, com `migrate deploy` e o seed do projeto. Grátis em
+repositório público. O segredo do Better Auth ali é só de teste. Fora do CI:
+- **E2E (Playwright):** precisa de servidor, navegador e jogos com horário controlado; roda local com `pnpm e2e`.
+- **`format:check`:** 10 arquivos fora do padrão do Prettier em 13/12/2026; entra quando forem formatados.
