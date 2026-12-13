@@ -250,7 +250,7 @@ o `.gitignore`).
   `_prisma_migrations` com o SHA-256 do `migration.sql` (`Get-FileHash`), para o `migrate deploy` não repetir.
 - [x] Liquidação: roda ao abrir Apostas/Extrato + cron diário (`/api/cron/sync`); 1×/dia basta.
 - [x] Jogos de fornecedor (Aviator, Fortune Tiger, ao vivo): fora do projeto, motivo em D40.
-- [ ] Cadastro pelo Google: passos 1–4 feitos em 13/12/2026 (Branding salvo, app publicado, cliente "Crava Bet Web" criado, `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` na Vercel só em Production). Checagem de +18 feita (D42). Falta: push e conferir no site publicado. **Histórico
+- [x] Cadastro pelo Google: no ar e conferido no site em 13/12/2026 com o Playwright (sem a caixa: erro na tela; pelo /entrar sem conta: servidor recusa e volta ao /cadastro com aviso; com a caixa: conta criada com 1.000 créditos). Passos 1–4 feitos em 13/12/2026 (Branding salvo, app publicado, cliente "Crava Bet Web" criado, `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` na Vercel só em Production). Checagem de +18 feita (D42). **Histórico
   (12/12/2026):** no Google Cloud o usuário criou o projeto e a tela de consentimento (Externo, status "Testando").
   O "Publicar app" pede página inicial + Política de Privacidade: a página `/privacidade` foi criada (`75d13af`),
   e só vale depois do push. Próximos passos:
@@ -289,5 +289,5 @@ seleção; confirmação do cash out total sumindo com o cartão), corrigidos. L
 Falta:
 - Lighthouse: feito nas telas principais (D36; desktop 95–100, acessib. 100). Falta só medir o celular fora do
   Kaspersky (PageSpeed Insights, a cota anônima estourou em 12/12).
-- ~~Checagem de +18 no cadastro pelo Google~~ feita (D42); conferir no site publicado depois do push.
+- ~~Checagem de +18 no cadastro pelo Google~~ feita e conferida no site (D42).
 - Conferir as telas no navegador.
