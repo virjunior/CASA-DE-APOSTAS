@@ -38,11 +38,23 @@ export function LogoMark({
   );
 }
 
-export function Logo({ className }: { className?: string }) {
+export function Logo({
+  className,
+  wordmarkClassName,
+}: {
+  className?: string;
+  /** No cabeçalho logado o nome sai abaixo de 400 px para o saldo caber (celular de 360 px). */
+  wordmarkClassName?: string;
+}) {
   return (
     <span className={cn("inline-flex items-center gap-1.5 text-fg sm:gap-2", className)}>
       <LogoMark title={null} className="size-6 sm:size-7" />
-      <span className="font-display text-xl leading-none font-semibold tracking-[0.02em] whitespace-nowrap">
+      <span
+        className={cn(
+          "font-display text-xl leading-none font-semibold tracking-[0.02em] whitespace-nowrap",
+          wordmarkClassName,
+        )}
+      >
         CRAVA<span className="hidden sm:inline"> BET</span>
       </span>
     </span>

@@ -120,4 +120,20 @@ test.describe("catálogo", () => {
       expect(overflow, url).toBeLessThanOrEqual(0);
     }
   });
+
+  test("logado, o cabeçalho cabe nos celulares estreitos (360 e 375 px)", async ({ page }, info) => {
+    test.skip(info.project.name !== "mobile", "só no celular");
+    await signUp(page, "header-estreito");
+    for (const width of [360, 375]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/esportes");
+      await expect(page.getByTestId("balance")).toBeVisible();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `${width}px`).toBeLessThanOrEqual(0);
+      // O nome sai, mas o link do logo continua dizendo para onde vai.
+      await expect(page.getByRole("link", { name: "Crava Bet, início" })).toBeVisible();
+    }
+  });
 });

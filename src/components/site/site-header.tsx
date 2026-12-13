@@ -21,7 +21,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-5">
         <div className="flex items-center gap-6">
           <Link href="/" aria-label="Crava Bet, início" className="rounded-sm">
-            <Logo />
+            <Logo wordmarkClassName="max-[399px]:hidden" />
           </Link>
           <MainNav />
         </div>
@@ -60,7 +60,7 @@ async function AccountArea() {
     unreadCount(prisma, session.user.id),
   ]);
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-1 sm:gap-3">
       <Link
         href="/notificacoes"
         aria-label={
