@@ -695,3 +695,45 @@ a odd só mexe acima de 400 créditos, senão as apostas pequenas de ~50 contas 
 outro teste recebia "as odds mudaram". O teardown também zera o `shiftBps` de mercados sem aposta simples aberta.
 De quebra, os jogos da jornada passaram de +6 h para +60 dias: de madrugada eles eram as primeiras linhas da lista,
 e outra spec apostava num jogo que a jornada encerrava no meio do teste.
+
+## D46 — Depósito e saque simulados: Pix fictício, webhook assinado e idempotente, fila de saque (13/12/2026)
+
+Escolhido de madrugada sem o usuário ("é portfólio, pode escolher, só deixa documentado"). Tudo continua sendo
+crédito fictício: nenhum gateway, nenhum banco, nenhum dado pessoal coletado.
+
+**Pix de mentira, de propósito.** A cobrança (`PixCharge`) gera um copia-e-cola que **não segue o padrão BR Code**:
+`CRAVA-BET-DEMO|PIX-FICTICIO|NAO-PAGUE|txid=…|creditos=…`. Nenhum app de banco reconhece, então ninguém paga por
+engano. O QR é desenhado com o `uqr` (MIT, 0.1.3, sem dependências): `encode()` devolve a matriz e a tela pinta um
+`path` SVG, sem canvas nem imagem. A tela diz "Demonstração: este Pix é de mentira" acima do QR.
+
+**Webhook como o de um PSP de verdade.** `POST /api/pix/webhook` com corpo `{id, type:"pix.paid", txid, amountCents}`
+e assinatura HMAC-SHA256 de `timestamp.corpo` no cabeçalho `x-crava-signature: v1=<hex>`, com `x-crava-timestamp`.
+Fora de 300 s: recusado (replay). Comparação com `timingSafeEqual`. Respostas: 401 assinatura, 400 corpo, 404 txid,
+422 valor diferente, 409 vencida (e marca EXPIRED), 200 creditado ou 200 `duplicate:true`. Corpo acima de 4 KiB: 413;
+rate limit de 60/min por IP. Segredo: `PIX_WEBHOOK_SECRET` se existir; senão HMAC(`BETTER_AUTH_SECRET`,
+"crava-pix-webhook-v1") — o deploy não precisa de variável nova.
+
+**Idempotência.** O crédito só acontece na troca PENDING → PAID, feita por `updateMany` com a condição no próprio
+UPDATE: dois avisos simultâneos, um troca e o outro acha zero linhas. `webhookEventId` é único. Aviso repetido
+responde 200 sem creditar, para o remetente parar de reenviar. Teste de banco com o mesmo aviso 2×, outro id de
+evento para o mesmo txid e dois avisos em `Promise.all`: o saldo sobe uma vez só.
+
+**Simular pagamento.** O botão "Simular pagamento (demo)" assina o evento no servidor e chama a mesma
+`handlePixWebhook`, com id fixo `evt_<cobrança>` — clicar duas vezes é o mesmo aviso duas vezes. Só o dono da
+cobrança simula (de outro usuário: 404).
+
+**Regras escolhidas.** Valores 50/100/500/1.000 créditos (aceita de 10 a 5.000); cobrança vence em 30 min; no
+máximo 3 esperando pagamento. Cobrança pendente **conta no limite de depósito** do jogo responsável e no teto de
+saldo da demo, senão gerar 3 Pix e pagar depois furava os dois. O crédito entra como `DEPOSIT_PIX` no extrato, com
+notificação "Pix recebido".
+
+**Saque.** O valor sai do saldo **no pedido** (`WITHDRAWAL`), para não ser apostado enquanto espera; recusar devolve
+(`WITHDRAWAL_REVERSAL`). Saque de 10 a 5.000, no máximo 3 na fila. Sem campo de chave Pix: seria dado pessoal real
+numa demo. O admin aprova ou recusa em `/admin/pagamentos` — uma decisão só (UPDATE condicional), recusa exige motivo,
+AuditLog `withdrawal.approve`/`withdrawal.reject`, notificação ao jogador. O admin demo só olha (nomes mascarados,
+botões recusados). Quem está em **autoexclusão pode sacar**: por isso `/carteira` fica fora do grupo `(app)`, como o
+Jogo responsável.
+
+**Conciliação.** Função pura `reconcile`: Pix pagos contra lançamentos `DEPOSIT_PIX`, e saques (líquido: −valor;
+recusado: 0) contra `WITHDRAWAL` + `WITHDRAWAL_REVERSAL`, nos últimos 30 dias, listando itens sem par. No admin,
+diferença zero aparece com ✓; diferente de zero, em vermelho com ⚠.

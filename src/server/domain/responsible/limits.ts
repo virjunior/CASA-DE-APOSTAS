@@ -96,7 +96,8 @@ export function usageFromLedger(entries: { type: string; amountCents: number }[]
   let stakedCents = 0;
   let net = 0;
   for (const e of entries) {
-    if (e.type === "DEPOSIT_DEMO") depositedCents += e.amountCents;
+    // Pix fictício (fase 19) conta igual ao crédito de demonstração.
+    if (e.type === "DEPOSIT_DEMO" || e.type === "DEPOSIT_PIX") depositedCents += e.amountCents;
     if (e.type === "STAKE") stakedCents -= e.amountCents;
     if (["STAKE", "PAYOUT", "CASHOUT", "REFUND"].includes(e.type)) net += e.amountCents;
   }

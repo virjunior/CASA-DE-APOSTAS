@@ -22,6 +22,8 @@ export const RULES = {
   wallet: { windowSec: 60, max: 10 },
   limits: { windowSec: 60, max: 10 },
   admin: { windowSec: 60, max: 60 },
+  // Webhook do Pix fictício, por IP: a assinatura já barra o resto; isto só evita martelar o banco.
+  pixWebhook: { windowSec: 60, max: 60 },
   // Por IP: no dev o E2E abre dezenas de páginas do mesmo localhost.
   live: { windowSec: 60, max: process.env.NODE_ENV === "production" ? 30 : 600 },
 } satisfies Record<string, Rule>;

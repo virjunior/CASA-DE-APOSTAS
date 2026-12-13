@@ -28,16 +28,19 @@ model User {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  sessions      Session[]
-  accounts      Account[]
-  wallet        Wallet?
-  bets          Bet[]
-  favorites     Favorite[]
-  notifications Notification[]
-  responsible   ResponsibleSettings?
-  auditLogs     AuditLog[]
-  casinoSeeds   CasinoSeed[]
-  casinoRounds  CasinoRound[]
+  sessions            Session[]
+  accounts            Account[]
+  wallet              Wallet?
+  bets                Bet[]
+  favorites           Favorite[]
+  notifications       Notification[]
+  responsible         ResponsibleSettings?
+  auditLogs           AuditLog[]
+  casinoSeeds         CasinoSeed[]
+  casinoRounds        CasinoRound[]
+  pixCharges          PixCharge[]
+  withdrawals         Withdrawal[]         @relation("WithdrawalOwner")
+  reviewedWithdrawals Withdrawal[]         @relation("WithdrawalReviewer")
 }
 
 model Session {
@@ -110,6 +113,9 @@ enum LedgerType {
   CASHOUT
   REFUND
   ADJUST
+  DEPOSIT_PIX
+  WITHDRAWAL
+  WITHDRAWAL_REVERSAL
 }
 
 /// Toda mudança de saldo grava uma linha aqui, na mesma transação. O saldo é derivável da soma.
@@ -125,6 +131,55 @@ model LedgerEntry {
   createdAt         DateTime   @default(now())
 
   @@index([walletId, createdAt])
+}
+
+// ───────────────────────── Pix e saque (fictícios, fase 19, D46) ─────────────────────────
+
+enum PixChargeStatus {
+  PENDING
+  PAID
+  EXPIRED
+}
+
+/// Cobrança Pix de MENTIRA: nenhum banco ou gateway é chamado. O "pagamento" chega por um webhook assinado (HMAC)
+/// que o próprio site dispara no botão de simular. `webhookEventId` único: o mesmo aviso repetido não credita de novo.
+model PixCharge {
+  id             String          @id @default(cuid())
+  userId         String
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amountCents    Int
+  status         PixChargeStatus @default(PENDING)
+  txid           String          @unique
+  expiresAt      DateTime
+  paidAt         DateTime?
+  webhookEventId String?         @unique
+  createdAt      DateTime        @default(now())
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+enum WithdrawalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// Pedido de saque fictício. O valor sai do saldo no pedido; recusado, volta (WITHDRAWAL_REVERSAL).
+model Withdrawal {
+  id           String           @id @default(cuid())
+  userId       String
+  user         User             @relation("WithdrawalOwner", fields: [userId], references: [id], onDelete: Cascade)
+  amountCents  Int
+  status       WithdrawalStatus @default(PENDING)
+  reason       String?
+  reviewedById String?
+  reviewedBy   User?            @relation("WithdrawalReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt   DateTime?
+  createdAt    DateTime         @default(now())
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
 }
 
 // ───────────────────────── Catálogo ─────────────────────────

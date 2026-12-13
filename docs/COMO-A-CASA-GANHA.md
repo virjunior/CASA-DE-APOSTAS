@@ -52,3 +52,9 @@ O que dá para conferir:
 Depósito e saque (gateway Pix, webhook, conciliação, antifraude) · ao vivo com feed real · controle de risco ·
 verificação de identidade · segurança mais pesada (2FA, teste de invasão) · escala · ferramentas de atendimento.
 Para o portfólio foram escolhidas as fases 18 (risco ativo), 19 (depósito e saque simulados) e 20 (2FA).
+
+**Fase 19 feita (D46):** o caminho do dinheiro de uma casa real, só que com crédito fictício. A casa gera a cobrança
+Pix; quem confirma o pagamento é o banco (o PSP), por um aviso assinado que pode chegar repetido ou fora de ordem — por
+isso o crédito só pode acontecer uma vez por cobrança. O saque sai do saldo na hora do pedido e passa por uma pessoa
+antes de ir embora, e a conciliação cruza o que os pedidos dizem com o que o extrato diz: é ali que aparece dinheiro
+que entrou sem cobrança ou saiu sem registro.

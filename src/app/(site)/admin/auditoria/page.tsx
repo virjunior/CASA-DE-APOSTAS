@@ -12,6 +12,8 @@ const ACTION_LABEL: Record<string, string> = {
   "event.cancel": "Cancelou evento",
   "wallet.adjust": "Ajustou créditos",
   "setting.margin": "Mudou a margem padrão",
+  "withdrawal.approve": "Aprovou saque",
+  "withdrawal.reject": "Recusou saque",
 };
 
 const json = (v: unknown) => (v === null || v === undefined ? "—" : JSON.stringify(v));

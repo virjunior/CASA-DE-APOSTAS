@@ -93,7 +93,7 @@ export async function getResponsible(db: Db, userId: string, now: Date): Promise
     where: {
       wallet: { userId },
       createdAt: { gte: new Date(now.getTime() - limits.periodDays * DAY_MS) },
-      type: { in: ["DEPOSIT_DEMO", "STAKE", "PAYOUT", "CASHOUT", "REFUND"] },
+      type: { in: ["DEPOSIT_DEMO", "DEPOSIT_PIX", "STAKE", "PAYOUT", "CASHOUT", "REFUND"] },
       // O bônus de boas-vindas não conta como crédito adicionado.
       NOT: { refType: "WelcomeBonus" },
     },

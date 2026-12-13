@@ -136,13 +136,14 @@ export async function listBets(
 
 export type BetView = Awaited<ReturnType<typeof listBets>>["bets"][number];
 
-export const LEDGER_FILTERS = ["tudo", "apostas", "premios", "bonus"] as const;
+export const LEDGER_FILTERS = ["tudo", "apostas", "premios", "bonus", "pix"] as const;
 export type LedgerFilter = (typeof LEDGER_FILTERS)[number];
 
 const LEDGER_TYPES: Record<Exclude<LedgerFilter, "tudo">, LedgerType[]> = {
   apostas: ["STAKE"],
   premios: ["PAYOUT", "CASHOUT", "REFUND"],
   bonus: ["DEPOSIT_DEMO", "ADJUST"],
+  pix: ["DEPOSIT_PIX", "WITHDRAWAL", "WITHDRAWAL_REVERSAL"],
 };
 
 export async function listLedger(

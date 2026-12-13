@@ -29,6 +29,9 @@ const TYPE_LABEL: Record<LedgerType, string> = {
   CASHOUT: "Cash out",
   REFUND: "Devolução",
   ADJUST: "Ajuste",
+  DEPOSIT_PIX: "Pix recebido",
+  WITHDRAWAL: "Saque pedido",
+  WITHDRAWAL_REVERSAL: "Saque recusado (devolvido)",
 };
 
 function entryLabel(type: LedgerType, refType: string | null) {
@@ -42,6 +45,7 @@ const TYPE_OPTIONS = [
   { value: "apostas", label: "Apostas" },
   { value: "premios", label: "Prêmios e devoluções" },
   { value: "bonus", label: "Créditos" },
+  { value: "pix", label: "Pix e saques" },
 ];
 const PERIOD_OPTIONS = [
   { value: "7d", label: "7 dias" },
