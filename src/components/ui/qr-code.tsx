@@ -1,10 +1,18 @@
 import { encode } from "uqr";
 
 /**
- * QR do Pix fictício, em SVG. Sempre escuro sobre branco (o contraste que leitor de QR espera), nos dois temas.
- * O conteúdo é o copia-e-cola de mentira: um app de banco lê e não reconhece como Pix.
+ * QR em SVG, desenhado com o `uqr` (D46). Sempre escuro sobre branco (o contraste que leitor de QR espera), nos dois
+ * temas. Usado no Pix fictício e no cadastro do app autenticador (D47).
  */
-export function DemoQr({ value, label }: { value: string; label: string }) {
+export function QrCode({
+  value,
+  label,
+  testId,
+}: {
+  value: string;
+  label: string;
+  testId?: string;
+}) {
   const { data, size } = encode(value, { ecc: "M", border: 2 });
   let path = "";
   data.forEach((row, y) =>
@@ -19,7 +27,7 @@ export function DemoQr({ value, label }: { value: string; label: string }) {
       viewBox={`0 0 ${size} ${size}`}
       className="size-44 shrink-0 rounded-sm bg-white"
       shapeRendering="crispEdges"
-      data-testid="pix-qr"
+      data-testid={testId}
     >
       <path d={path} fill="#0B0B0C" />
     </svg>

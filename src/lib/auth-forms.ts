@@ -43,7 +43,7 @@ export function fieldErrors(error: z.ZodError): FieldErrors {
 
 /** Mensagem para o erro que volta do Better Auth (código e status HTTP). */
 export function authErrorMessage(
-  err: { code?: string; status?: number } | null | undefined,
+  err: { code?: string; status?: number; message?: string } | null | undefined,
 ): string {
   const code = err?.code ?? "";
   if (err?.status === 429) return "Muitas tentativas seguidas. Espere um minuto e tente de novo.";
@@ -54,6 +54,15 @@ export function authErrorMessage(
   if (code === "PASSWORD_TOO_LONG") return "Use até 128 caracteres na senha.";
   if (code === "ADULT_REQUIRED") return "Confirme que tem 18 anos ou mais.";
   if (code === "INVALID_EMAIL") return "Confira o e-mail: falta algo no endereço.";
+  if (code === "INVALID_PASSWORD") return "Senha errada.";
+  if (code === "INVALID_CODE") return "Código errado ou vencido. Use o que está no app agora.";
+  if (code === "INVALID_BACKUP_CODE") return "Código de recuperação errado ou já usado.";
+  if (code === "ACCOUNT_TEMPORARILY_LOCKED")
+    return "Muitos códigos errados. A conta fica travada por 15 minutos.";
+  if (code === "INVALID_TWO_FACTOR_COOKIE")
+    return "A verificação venceu (10 minutos). Entre de novo com e-mail e senha.";
+  if (code === "TOTP_ALREADY_ENABLED") return "O login em duas etapas já está ligado.";
+  if (code === "DEMO_LOCKED") return err?.message || "Conta demo: isso fica travado.";
   return "Não deu para concluir agora. Tente de novo em instantes.";
 }
 

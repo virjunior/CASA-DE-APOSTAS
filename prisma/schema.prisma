@@ -19,14 +19,16 @@ enum Role {
 }
 
 model User {
-  id            String   @id @default(cuid())
-  name          String
-  email         String   @unique
-  emailVerified Boolean  @default(false)
-  image         String?
-  role          Role     @default(USER)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id               String   @id @default(cuid())
+  name             String
+  email            String   @unique
+  emailVerified    Boolean  @default(false)
+  image            String?
+  role             Role     @default(USER)
+  /// Login em duas etapas (plugin twoFactor do Better Auth, D47): só vira true depois do 1º código certo.
+  twoFactorEnabled Boolean? @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   sessions            Session[]
   accounts            Account[]
@@ -41,6 +43,7 @@ model User {
   pixCharges          PixCharge[]
   withdrawals         Withdrawal[]         @relation("WithdrawalOwner")
   reviewedWithdrawals Withdrawal[]         @relation("WithdrawalReviewer")
+  twoFactors          TwoFactor[]
 }
 
 model Session {
@@ -74,6 +77,21 @@ model Account {
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
+  @@index([userId])
+}
+
+/// Segredo do app autenticador e códigos de recuperação, os dois cifrados com o BETTER_AUTH_SECRET (D47).
+model TwoFactor {
+  id                      String    @id @default(cuid())
+  secret                  String
+  backupCodes             String
+  userId                  String
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime?
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([secret])
   @@index([userId])
 }
 

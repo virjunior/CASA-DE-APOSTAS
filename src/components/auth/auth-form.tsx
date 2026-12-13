@@ -91,7 +91,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
     }
     setErrors({});
     setPending(true);
-    const { error } = signup
+    const { data, error } = signup
       ? await authClient.signUp.email({
           name: raw.name.trim(),
           email: parsed.data.email,
@@ -103,6 +103,11 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
     if (error) {
       setPending(false);
       setFormError(authErrorMessage(error));
+      return;
+    }
+    // Conta com 2FA (D47): a senha passou, mas a sessão só nasce depois do código do app.
+    if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
+      router.push("/entrar/verificacao");
       return;
     }
     router.push("/esportes");

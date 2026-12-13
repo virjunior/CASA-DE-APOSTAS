@@ -4,7 +4,7 @@ import { useId, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { formatCredits, formatTime } from "@/lib/format";
 import { createPixAction, simulatePixAction, type PixChargeView } from "@/server/payments/actions";
-import { DemoQr } from "./demo-qr";
+import { QrCode } from "@/components/ui/qr-code";
 
 type Message = { text: string; error: boolean } | null;
 
@@ -61,7 +61,8 @@ export function PixDeposit({ options }: { options: readonly number[] }) {
 
       {charge ? (
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-          <DemoQr
+          <QrCode
+            testId="pix-qr"
             value={charge.copyPaste}
             label={`QR code do Pix fictício de ${formatCredits(charge.amountCents)} créditos`}
           />

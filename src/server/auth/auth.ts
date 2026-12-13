@@ -6,6 +6,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError, createAuthMiddleware, getOAuthState, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { twoFactor } from "better-auth/plugins";
 import { prisma } from "@/server/db/prisma";
 import { DEMO_LOCKED_MESSAGE, isDemoEmail } from "@/lib/demo";
 import { openWallet } from "@/server/wallet/wallet";
@@ -29,6 +30,11 @@ const DEMO_LOCKED_PATHS = new Set([
   "/revoke-other-sessions",
   "/link-social",
   "/unlink-account",
+  // Ligar o 2FA numa conta de login público trancaria todo mundo fora (D47).
+  "/two-factor/enable",
+  "/two-factor/disable",
+  "/two-factor/generate-backup-codes",
+  "/two-factor/get-totp-uri",
 ]);
 
 const beforeHook = createAuthMiddleware(async (ctx) => {
@@ -108,7 +114,12 @@ export const auth = betterAuth({
       update: { before: async (account) => ({ data: withoutOAuthTokens(account) }) },
     },
   },
-  plugins: [nextCookies()], // precisa ser o último
+  plugins: [
+    // Login em duas etapas (D47): app autenticador (TOTP) e 10 códigos de recuperação. Segredo e códigos ficam
+    // cifrados no banco; o plugin já limita 3 tentativas a cada 10 s e tranca a conta por 15 min depois de 10 erros.
+    twoFactor({ issuer: "Crava Bet", backupCodeOptions: { storeBackupCodes: "encrypted" } }),
+    nextCookies(), // precisa ser o último
+  ],
 });
 
 export type Session = typeof auth.$Infer.Session;

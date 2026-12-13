@@ -56,6 +56,16 @@ describe("authErrorMessage", () => {
     expect(authErrorMessage({ code: "QUALQUER" })).toMatch(/Tente de novo/);
     expect(authErrorMessage(null)).toMatch(/Tente de novo/);
   });
+
+  it("traduz os erros do login em duas etapas", () => {
+    expect(authErrorMessage({ code: "INVALID_CODE" })).toMatch(/Código errado/);
+    expect(authErrorMessage({ code: "INVALID_BACKUP_CODE" })).toMatch(/recuperação/);
+    expect(authErrorMessage({ code: "ACCOUNT_TEMPORARILY_LOCKED" })).toMatch(/15 minutos/);
+    expect(authErrorMessage({ code: "INVALID_TWO_FACTOR_COOKIE" })).toMatch(/Entre de novo/);
+    expect(authErrorMessage({ code: "DEMO_LOCKED", message: "Travado na demo." })).toBe(
+      "Travado na demo.",
+    );
+  });
 });
 
 describe("oauthErrorMessage", () => {

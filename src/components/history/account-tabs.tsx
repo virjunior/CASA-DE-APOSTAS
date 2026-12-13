@@ -1,13 +1,19 @@
 import Link from "next/link";
 import { cn } from "cn";
 
-/** Alterna entre "Minhas apostas", "Extrato", a carteira (Pix e saque) e os limites de jogo responsável. */
-export function AccountTabs({ active }: { active: "apostas" | "extrato" | "carteira" | "limites" }) {
+/** Alterna entre "Minhas apostas", "Extrato", a carteira (Pix e saque), os limites de jogo
+ * responsável e a segurança (2FA). */
+export function AccountTabs({
+  active,
+}: {
+  active: "apostas" | "extrato" | "carteira" | "limites" | "seguranca";
+}) {
   const tabs = [
     { key: "apostas", href: "/apostas", label: "Apostas" },
     { key: "extrato", href: "/extrato", label: "Extrato" },
     { key: "carteira", href: "/carteira", label: "Carteira" },
     { key: "limites", href: "/jogo-responsavel", label: "Limites" },
+    { key: "seguranca", href: "/seguranca", label: "Segurança" },
   ] as const;
   return (
     <nav aria-label="Sua conta" className="flex gap-1 overflow-x-auto border-b border-line">

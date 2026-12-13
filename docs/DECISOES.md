@@ -737,3 +737,37 @@ Jogo responsável.
 **Conciliação.** Função pura `reconcile`: Pix pagos contra lançamentos `DEPOSIT_PIX`, e saques (líquido: −valor;
 recusado: 0) contra `WITHDRAWAL` + `WITHDRAWAL_REVERSAL`, nos últimos 30 dias, listando itens sem par. No admin,
 diferença zero aparece com ✓; diferente de zero, em vermelho com ⚠.
+
+## D47 — Login em duas etapas: app autenticador e códigos de recuperação (13/12/2026)
+
+Plugin `twoFactor` do próprio Better Auth (1.7.30), em vez de biblioteca à parte: ele já entra no fluxo de login,
+cifra os dados e limita tentativas. Escolhido de madrugada sem o usuário, como D45 e D46.
+
+**Como funciona.** Em `/seguranca` (aba "Segurança" da conta, fora do grupo `(app)` pelo mesmo motivo da carteira),
+a pessoa digita a senha e recebe o QR (`otpauth://`, desenhado pelo mesmo `QrCode` do Pix, agora em
+`components/ui/qr-code.tsx`), a chave em grupos de 4 para digitar à mão e 10 códigos de recuperação. O 2FA **só liga
+depois do primeiro código certo** (`skipVerificationOnEnable` fica no padrão, `false`): quem leu o QR errado não se
+tranca fora. Ligado, entrar com e-mail e senha devolve `twoFactorRedirect`; o formulário manda para
+`/entrar/verificacao`, que aceita o código do app (com "confiar neste aparelho por 30 dias") ou um código de
+recuperação, que vale uma vez. Dá para gerar códigos novos (os antigos morrem) e desligar, sempre com a senha.
+
+**Configuração.** `issuer: "Crava Bet"` (o nome que aparece no app); `storeBackupCodes: "encrypted"` — por padrão o
+plugin guarda os códigos de recuperação em JSON aberto, e eles valem como senha. O segredo do TOTP já é cifrado.
+Os dois usam o `BETTER_AUTH_SECRET`: trocá-lo depois tranca fora quem tem 2FA (anotado no PLANO). Limites do próprio
+plugin, conferidos no código instalado: 3 chamadas a cada 10 s por IP em `/two-factor/*`, e a conta trava 15 min
+depois de 10 códigos errados seguidos. O cookie da 2ª etapa vale 10 min.
+
+**Fora de propósito.**
+- **Contas demo** não ligam (`/two-factor/enable`, `disable`, `generate-backup-codes` e `get-totp-uri` entram no
+  `DEMO_LOCKED_PATHS`, D38): um visitante trancaria a demo para todo mundo. A tela mostra o aviso; a API responde 403.
+- **Login pelo Google** não passa pelo 2FA daqui (o plugin só intercepta `/sign-in/email`): a segunda etapa dessa
+  conta é a do Google. Quem só tem Google vê essa explicação em `/seguranca` em vez do formulário (não há senha para
+  confirmar).
+- **Código por e-mail (OTP)** e passkey ficaram de fora: o site não envia e-mail (D03).
+- O `verifyTOTP` da biblioteca aceita o mesmo código de novo dentro da janela (±30 s); não há lista de códigos já
+  usados. Para a demo, aceitável; numa casa real, guardar o último contador aceito por conta.
+
+**Testes.** E2E (`two-factor.spec.ts`): liga, lê a chave da tela e calcula o código como um app faria
+(`tests/e2e/totp.ts`, RFC 6238 com `node:crypto`), confirma; sai e entra — sem o código não há sessão, código errado
+dá erro, o certo entra; entra de novo com um código de recuperação; desliga. Outro teste: conta demo recebe 403 na
+API. Mensagens de erro do plugin traduzidas em `authErrorMessage` (Vitest).

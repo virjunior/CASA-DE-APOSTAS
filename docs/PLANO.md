@@ -36,7 +36,7 @@ Decisões e o motivo de cada uma: [DECISOES.md](DECISOES.md).
 | 17 | **Deploy** (Neon + Vercel) + README com prints, GIF, diagrama; usuários demo e admin | link público funcionando | ✅ 13/12/2026 · 6e26580: no ar em https://crava-bet.vercel.app desde 12/12/2026 (`140fd41`); README e contas demo (D38); todas as migrações no Neon; login com Google e +18 (D42, D43); rate limit e PageSpeed conferidos no site (D44) |
 | 18 | **Risco ativo:** resultado líquido da casa por desfecho de cada mercado (não só a exposição bruta que o /admin/risco já mostra); odd que se move sozinha quando o dinheiro pesa de um lado (dentro de um teto, D04 continua valendo); limite de aposta por mercado e por apostador, com "perfil" que reduz o limite de quem ganha muito; atraso de aceite no ao vivo | domínio no Vitest (movimento de odd, limites); painel no admin aprovado | ✅ 13/12/2026 · 56cd231 (D45; migração no Neon pendente, ver "Migrações pendentes no Neon") |
 | 19 | **Depósito e saque simulados:** Pix fictício (QR e copia-e-cola de mentira, aviso de demonstração), confirmação por webhook assinado (HMAC) e idempotente, saque em fila com aprovação no admin e conciliação; só créditos fictícios, nada de gateway real | webhook repetido não credita duas vezes (teste); fila de saque com AuditLog | ✅ 13/12/2026 · 34829c2 (D46; migração no Neon pendente, ver "Migrações pendentes no Neon") |
-| 20 | **Login em duas etapas** (plugin `twoFactor` do Better Auth: app autenticador + códigos de recuperação) | E2E do cadastro com 2FA | ⬜ |
+| 20 | **Login em duas etapas** (plugin `twoFactor` do Better Auth: app autenticador + códigos de recuperação) | E2E do cadastro com 2FA | ✅ 13/12/2026 · HASH20 (D47; migração no Neon pendente, ver "Migrações pendentes no Neon") |
 
 Legenda: ⬜ a fazer · 🟨 em andamento · ✅ concluída (com data e hash do commit)
 
@@ -301,6 +301,32 @@ VALUES (gen_random_uuid()::text, '5837ace8b80ead51535cf6c69c5e66dfb6eaedde0082c6
 ```
 Variável nova na Vercel: **nenhuma obrigatória**. O segredo do webhook sai do `BETTER_AUTH_SECRET`; quem quiser
 separar pode criar `PIX_WEBHOOK_SECRET` (D46).
+
+**Fase 20 — `20261213060000_two_factor`**
+```sql
+ALTER TABLE "User" ADD COLUMN "twoFactorEnabled" BOOLEAN DEFAULT false;
+CREATE TABLE "TwoFactor" (
+    "id" TEXT NOT NULL,
+    "secret" TEXT NOT NULL,
+    "backupCodes" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "verified" BOOLEAN DEFAULT true,
+    "failedVerificationCount" INTEGER DEFAULT 0,
+    "lockedUntil" TIMESTAMP(3),
+    CONSTRAINT "TwoFactor_pkey" PRIMARY KEY ("id")
+);
+CREATE INDEX "TwoFactor_secret_idx" ON "TwoFactor"("secret");
+CREATE INDEX "TwoFactor_userId_idx" ON "TwoFactor"("userId");
+ALTER TABLE "TwoFactor" ADD CONSTRAINT "TwoFactor_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id")
+    ON DELETE CASCADE ON UPDATE CASCADE;
+INSERT INTO "_prisma_migrations" (id, checksum, finished_at, migration_name, started_at, applied_steps_count)
+VALUES (gen_random_uuid()::text, '398cfbba5e31b1f6aaa70be863ce0bb66355e195e8327ff1628bf6a77eb31cb1', now(),
+        '20261213060000_two_factor', now(), 1);
+```
+Sem variável nova: o segredo do app e os códigos de recuperação são cifrados com o `BETTER_AUTH_SECRET` que já existe.
+**Não trocar o `BETTER_AUTH_SECRET` depois disso**: quem tiver 2FA ligado não consegue mais entrar.
+
+Depois das três, conferir no site: `/carteira` (gerar Pix, simular, sacar), `/admin/pagamentos`, `/seguranca`.
 
 ## Fase 16: onde parou (12/12/2026)
 
