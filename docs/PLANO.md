@@ -33,7 +33,7 @@ Decisões e o motivo de cada uma: [DECISOES.md](DECISOES.md).
 | 16 | **Qualidade:** E2E completo (cadastro→múltipla→ao vivo→cash out→liquidação→extrato), rate limit, revisão a11y/segurança, caixa de ferramentas de teste | tudo verde, achados corrigidos | 🟨 em andamento (ver "Fase 16: onde parou") |
 | 16b | **Central de jogos:** carrossel de destaques com odds e fundo interativo, chips de esporte, odds horizontais, abas Ao vivo/Próximos, logado cai direto na central (ver "Fase 16b") | telas aprovadas no navegador; E2E e contraste AA verdes | ✅ 12/12/2026 · 1f16c4b |
 | 16c | **Cassino:** roleta, blackjack, crash, mines (slot depois), sorteio no servidor com provably fair, mesmos limites de jogo responsável (ver "Fase 16c") | RTP testado no Vitest; limites bloqueiam o cassino; telas aprovadas | ✅ 12/12/2026 · 641e56b (roleta, blackjack, crash, mines, GGR/RTP no admin, margem no `Setting`; D31, D32, D37). Caça-níquel em 12/12/2026 (D39); plinko, som e vitrine em 12/12/2026 (D41) |
-| 17 | **Deploy** (Neon + Vercel) + README com prints, GIF, diagrama; usuários demo e admin | link público funcionando | 🟨 no ar em https://crava-bet.vercel.app (12/12/2026, `140fd41`); README e contas demo prontos (D38); migrações do cassino aplicadas. Faltam as do caça-níquel e do plinko no Neon (lado do usuário) |
+| 17 | **Deploy** (Neon + Vercel) + README com prints, GIF, diagrama; usuários demo e admin | link público funcionando | 🟨 no ar em https://crava-bet.vercel.app (12/12/2026, `140fd41`); README e contas demo prontos (D38); migrações do cassino aplicadas. Todas as migrações aplicadas no Neon |
 
 Legenda: ⬜ a fazer · 🟨 em andamento · ✅ concluída (com data e hash do commit)
 
@@ -242,10 +242,9 @@ o `.gitignore`).
 - [x] `DATABASE_URL` do Neon com pooler; `prisma migrate deploy` e seed (com `SHADOW_DATABASE_URL=` vazia).
 - [x] Migrações do cassino aplicadas no Neon pelo usuário (12/12/2026); roleta, blackjack, crash e mines conferidos
   no site publicado. Providers reais ligados (chaves só na Vercel): Premier League chegando pela The Odds API.
-- [ ] **PENDENTE:** aplicar no Neon as migrações do caça-níquel (`20261212200000_casino_slot`) e do plinko
-  (`20261212210000_casino_plinko`), do mesmo jeito (um `migrate deploy` aplica as duas): no
-  PowerShell, na pasta do projeto, `$env:DATABASE_URL = "<string do Neon>"; $env:SHADOW_DATABASE_URL = ""` →
-  `pnpm exec prisma migrate deploy` → `Remove-Item Env:DATABASE_URL, Env:SHADOW_DATABASE_URL`.
+- [x] Migrações do caça-níquel e do plinko aplicadas no Neon pelo usuário (12/12/2026) pelo **SQL Editor** do site do
+  Neon (mais simples que a string de conexão no PowerShell): `ALTER TYPE ... ADD VALUE IF NOT EXISTS` + `INSERT` em
+  `_prisma_migrations` com o SHA-256 do `migration.sql` (`Get-FileHash`), para o `migrate deploy` não repetir.
 - [x] Liquidação: roda ao abrir Apostas/Extrato + cron diário (`/api/cron/sync`); 1×/dia basta.
 - [x] Jogos de fornecedor (Aviator, Fortune Tiger, ao vivo): fora do projeto, motivo em D40.
 - [ ] Cadastro pelo Google: ligar só com a checagem de +18 (hoje o hook só cobre e-mail/senha, D28). Google não configurado.
