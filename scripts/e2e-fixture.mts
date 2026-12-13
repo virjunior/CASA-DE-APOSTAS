@@ -37,7 +37,9 @@ async function create() {
         competitionId: src.competitionId,
         kind: src.kind,
         name: src.name,
-        startsAt: new Date(Date.now() + 6 * 3600_000),
+        // Longe no futuro: em +6 h, de madrugada (catálogo vazio até de manhã), eram as primeiras linhas da lista, e
+        // outra spec apostava num jogo que a jornada encerrava no meio do teste ("seleções fecharam").
+        startsAt: new Date(Date.now() + 60 * 24 * 3600_000),
         details: { ...(src.details as object | null), e2e: true },
         simSeed: Math.floor(Math.random() * 2 ** 31),
         participants: {

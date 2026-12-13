@@ -12,6 +12,7 @@ import {
 import type { LegResult } from "@/server/domain/betting/settle";
 import { eventStatusAt } from "@/server/domain/events/status";
 import { currentMarketOdds } from "@/server/live/live";
+import { rebalanceMarkets, riskRules } from "@/server/risk/risk";
 import { postEntry } from "@/server/wallet/wallet";
 
 /** O que a conta do cash out precisa de cada perna (vai junto no `include` de quem lista apostas). */
@@ -27,7 +28,7 @@ export const cashOutLegInclude = {
           lineX100: true,
           marginBps: true,
           status: true,
-          selections: { select: { id: true, code: true, oddMilli: true } },
+          selections: { select: { id: true, code: true, oddMilli: true, shiftBps: true } },
           event: {
             select: {
               id: true,
@@ -172,6 +173,13 @@ export async function cashOut(
         refType: "CashOut",
         refId: co.id,
       });
+      // Menos dinheiro em jogo no mercado: o deslocamento da odd é refeito (fase 18).
+      await rebalanceMarkets(
+        tx,
+        bet.legs.map((l) => l.selection.market.id),
+        await riskRules(tx),
+        now,
+      );
       return { ok: true, amountCents: r.amountCents, full: r.full } as const;
     },
     { maxWait: 15_000, timeout: 15_000 },

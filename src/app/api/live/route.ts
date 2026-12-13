@@ -41,7 +41,11 @@ export async function GET(req: NextRequest) {
       include: {
         competition: { select: { sport: { select: { slug: true } } } },
         participants: { select: { role: true, participant: { select: { rating: true } } } },
-        markets: { include: { selections: { select: { id: true, code: true, oddMilli: true } } } },
+        markets: {
+          include: {
+            selections: { select: { id: true, code: true, oddMilli: true, shiftBps: true } },
+          },
+        },
       },
     });
   type Rows = Awaited<ReturnType<typeof load>>;

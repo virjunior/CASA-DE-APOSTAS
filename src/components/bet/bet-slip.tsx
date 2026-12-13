@@ -164,6 +164,8 @@ export function BetSlip({
     (s) => live[s.selectionId]?.open && live[s.selectionId]!.oddMilli !== s.oddMilli,
   );
   const closed = slip.filter((s) => live[s.selectionId] && !live[s.selectionId]!.open);
+  // Ao vivo, a casa espera alguns segundos antes de aceitar (fase 18): o botão avisa.
+  const anyLive = slip.some((s) => live[s.selectionId]?.live);
 
   const legs: Leg[] = slip.map((s) => ({
     selectionId: s.selectionId,
@@ -280,6 +282,8 @@ export function BetSlip({
       setError("As odds mudaram. Confira os valores novos e confirme de novo.");
     } else if (res.code === "BUILDER") {
       builder.reload();
+      setError(res.message);
+    } else if (res.code === "RISK") {
       setError(res.message);
     } else if (res.code === "LIMIT") {
       setError(res.block.message);
@@ -559,7 +563,9 @@ export function BetSlip({
             onClick={submit}
           >
             {busy
-              ? "Registrando…"
+              ? anyLive
+                ? "Confirmando aposta ao vivo…"
+                : "Registrando…"
               : quote.q
                 ? `Apostar ${formatCredits(quote.q.stakeCents)}`
                 : "Apostar"}

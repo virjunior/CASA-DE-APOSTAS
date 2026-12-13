@@ -7,4 +7,5 @@ import { execSync } from "node:child_process";
 export default function globalTeardown() {
   execSync("pnpm exec tsx scripts/clean-test-users.mts", { stdio: "inherit" });
   execSync("pnpm exec tsx scripts/e2e-fixture.mts clean", { stdio: "inherit" });
+  execSync("pnpm exec tsx scripts/e2e-risk-rules.mts unset", { stdio: "inherit" });
 }

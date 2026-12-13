@@ -14,6 +14,18 @@ try {
     where: { email: { endsWith: "@teste.invalid" } },
   });
   console.log(`[teste] ${count} contas de teste apagadas`);
+  // Fase 18: o deslocamento das odds fica gravado na seleção. Mercado sem aposta simples aberta volta ao zero,
+  // senão a odd continuaria mexida pelo dinheiro de contas que não existem mais.
+  const reset = await prisma.selection.updateMany({
+    where: {
+      shiftBps: { not: 0 },
+      market: {
+        selections: { none: { legs: { some: { bet: { status: "OPEN", kind: "SINGLE" } } } } },
+      },
+    },
+    data: { shiftBps: 0 },
+  });
+  if (reset.count) console.log(`[teste] ${reset.count} odds deslocadas voltaram ao modelo`);
 } finally {
   await prisma.$disconnect();
 }

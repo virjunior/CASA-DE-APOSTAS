@@ -642,3 +642,56 @@ passo:
 conteúdo, porque no modo robô o Next guarda o HTML original quando a hidratação falha (`GracefulDegradeBoundary`).
 Decisão: não mexer. Mudar `htmlLimitedBots` não resolve, porque o cliente usa a lista fixa dele. Reavaliar quando
 o Next atualizar.
+
+## D45 — Risco ativo: odd que se move, limites por mercado e por perfil, atraso no ao vivo (13/12/2026)
+
+Fase 18. Valores escolhidos por mim (o usuário deixou a escolha: "é portfólio, pode escolher, só deixa documentado").
+Todos ficam no `Setting` de chave `riskRules` (JSON); sem ele, valem os padrões de `src/server/domain/risk/rules.ts`.
+Campo inválido no JSON é ignorado e cai no padrão. Não há tela para editar: mexe-se no `Setting` (Prisma Studio).
+
+| Regra | Padrão | O que faz |
+|---|---|---|
+| `moveMinHandleCents` | 200 créditos | abaixo disso no mercado, a odd não mexe |
+| `moveFullHandleCents` | 5.000 créditos | a partir daqui o ajuste vale inteiro (antes, proporcional ao dinheiro) |
+| `moveGainBps` | 50% | força do ajuste |
+| `moveCapBps` | ±10% | o máximo que uma odd se afasta da do modelo |
+| `maxStakePerMarketCents` | 500 créditos | quanto cada apostador pode pôr num mercado (somando todas as apostas) |
+| `maxLiabilityPerSelectionCents` | 20.000 créditos | o máximo que a casa pagaria numa seleção (só simples) |
+| `profileWindowDays` / `profileMinBets` | 30 dias / 10 apostas | janela e mínimo para perfilar |
+| `watchRoiBps` → `watchFactorBps` | ROI ≥ 10% → limite × 50% | perfil "Vigiado" |
+| `sharpRoiBps` → `sharpFactorBps` | ROI ≥ 25% → limite × 20% | perfil "Limitado" |
+| `liveDelaySeconds` | 5 s | espera antes de aceitar aposta com seleção ao vivo |
+
+**Odd que se move.** Camada por cima do modelo (D04 continua valendo): o deslocamento fica em `Selection.shiftBps`
+(pontos-base sobre a odd do modelo), aplicado em `currentMarketOdds`, que é o único lugar onde se lê odd (catálogo,
+SSE, bilhete, aposta, cash out). Depois de cada aposta e de cada cash out, `rebalanceMarkets` recalcula os mercados
+tocados, na mesma transação. Conta (`oddShifts`, testada): com `p` a probabilidade implícita de cada lado, `P` a soma
+(1 + margem), `q = p/P` a chance justa e `share` a fatia do dinheiro, a nova é `p + k·(share − q)·P`, com
+`k = ganho × min(1, dinheiro/cheio)`. As diferenças somam zero, então a margem não muda; o teto de ±10% pode cortar
+só a queda de um lado, e aí uma busca binária reduz as altas até a margem voltar a ser no mínimo a de antes. O
+resultado desce para a escada de odds. Só vale em mercados de resultados que se excluem e cobrem tudo
+(`BOOK_MARKET_TYPES`: resultado final, vencedor, total, ambas marcam, escanteios, cartões, vencedor do páreo). Conta
+só o dinheiro das **simples abertas**, já descontado o que foi encerrado em cash out: na múltipla o risco depende das
+outras pernas, e misturar daria um livro que não fecha.
+
+**Limites.** Por mercado: soma do que o apostador já pôs em apostas com perna naquele mercado (simples, múltipla e
+sistema contam), vezes o fator do perfil. Por seleção: o pagamento máximo da casa nas simples abertas; múltiplas
+ficam de fora pelo mesmo motivo do livro. A conferência roda depois do `lockWallet`, então duas abas apostando juntas
+não passam do limite. A mensagem diz quanto ainda cabe ("você ainda pode apostar até X").
+O perfil olha as apostas liquidadas nos últimos 30 dias (mesma conta de resultado do admin: retornos + cash outs
+parciais − apostado). Com menos de 10 apostas, é Normal.
+
+**Atraso no ao vivo.** A ação `placeBetAction` espera 5 s quando alguma seleção está ao vivo e só então lê o relógio.
+As conferências que já existiam (mercado fechou, odd mudou) recusam a aposta se algo aconteceu no meio. O bilhete
+mostra "Confirmando aposta ao vivo…" nesse tempo.
+
+**Fora de propósito.** As odds do Criar Aposta (builder) não se mexem: são calculadas na hora pela correlação, não
+estão num mercado do livro. O admin (`/admin/risco`) ganhou "Resultado da casa por desfecho" (se sair X, quanto a
+casa ganha ou perde, com a odd atual e a seta do deslocamento) e "Limites por perfil" (quem está Vigiado ou
+Limitado e o limite de cada um).
+
+**Nos testes.** Os E2E gravam regras próprias no `Setting` (`scripts/e2e-risk-rules.mts`, apagadas no teardown):
+a odd só mexe acima de 400 créditos, senão as apostas pequenas de ~50 contas de teste mexiam a primeira linha e
+outro teste recebia "as odds mudaram". O teardown também zera o `shiftBps` de mercados sem aposta simples aberta.
+De quebra, os jogos da jornada passaram de +6 h para +60 dias: de madrugada eles eram as primeiras linhas da lista,
+e outra spec apostava num jogo que a jornada encerrava no meio do teste.

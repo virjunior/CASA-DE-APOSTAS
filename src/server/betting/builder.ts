@@ -12,7 +12,7 @@ import { quoteBuilder } from "@/server/domain/odds/advanced";
 export const builderSelectionInclude = {
   market: {
     include: {
-      selections: { select: { id: true, code: true, oddMilli: true } },
+      selections: { select: { id: true, code: true, oddMilli: true, shiftBps: true } },
       event: {
         include: {
           competition: { include: { sport: true } },

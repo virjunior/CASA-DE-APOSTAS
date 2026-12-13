@@ -6,4 +6,5 @@ import { execSync } from "node:child_process";
  */
 export default function globalSetup() {
   execSync("pnpm exec tsx scripts/demo.mts", { stdio: "inherit" });
+  execSync("pnpm exec tsx scripts/e2e-risk-rules.mts set", { stdio: "inherit" });
 }

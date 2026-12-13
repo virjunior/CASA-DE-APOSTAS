@@ -15,7 +15,12 @@ import {
   type SettledBet,
 } from "@/server/domain/admin/metrics";
 import { eventStatusAt, type LiveStatus } from "@/server/domain/events/status";
-import { marketTitle } from "@/lib/markets";
+import { marketTitle, type MarketTypeName } from "@/lib/markets";
+import { bookByOutcome } from "@/server/domain/risk/book";
+import { marketLimitCents, riskProfile, type RiskProfile } from "@/server/domain/risk/limits";
+import { applyShift, BOOK_MARKET_TYPES } from "@/server/domain/risk/move";
+import { currentMarketOdds } from "@/server/live/live";
+import { openSingles, riskRules } from "@/server/risk/risk";
 
 const DAY = 86_400_000;
 
@@ -251,6 +256,7 @@ export async function risk(now: Date) {
       id: true,
       label: true,
       oddMilli: true,
+      shiftBps: true,
       market: {
         select: {
           type: true,
@@ -297,7 +303,7 @@ export async function risk(now: Date) {
         {
           selectionId: id,
           label: s.label,
-          oddMilli: s.oddMilli,
+          oddMilli: applyShift(s.oddMilli, s.shiftBps),
           market: marketTitle(s.market.type, s.market.lineX100),
           eventId: s.market.event.id,
           event: eventTitle(s.market.event),
@@ -391,4 +397,112 @@ export async function casinoDashboard(now: Date, days: number) {
     open: { count: open._count, stakeCents: open._sum.stakeCents ?? 0 },
     edgeBps: edge,
   };
+}
+
+/**
+ * Livro por desfecho (fase 18, D45): para os mercados com apostas simples abertas, quanto a casa ganha ou perde
+ * em cada resultado. Os piores primeiro.
+ */
+export async function riskBook(now: Date, take = 8) {
+  const legs = await prisma.betLeg.findMany({
+    where: {
+      bet: { kind: "SINGLE", status: "OPEN" },
+      selection: { market: { type: { in: BOOK_MARKET_TYPES as MarketTypeName[] } } },
+    },
+    select: { selection: { select: { marketId: true } } },
+  });
+  const marketIds = [...new Set(legs.map((l) => l.selection.marketId))];
+  if (!marketIds.length) return [];
+  const markets = await prisma.market.findMany({
+    where: { id: { in: marketIds } },
+    select: {
+      id: true,
+      type: true,
+      lineX100: true,
+      marginBps: true,
+      status: true,
+      selections: {
+        orderBy: { sortOrder: "asc" },
+        select: { id: true, code: true, label: true, oddMilli: true, shiftBps: true },
+      },
+      event: {
+        select: {
+          id: true,
+          simSeed: true,
+          details: true,
+          startsAt: true,
+          status: true,
+          ...titleSelect,
+          participants: {
+            select: { role: true, participant: { select: { name: true, rating: true } } },
+          },
+        },
+      },
+    },
+  });
+  const books = [];
+  for (const m of markets) {
+    const ids = m.selections.map((s) => s.id);
+    const book = bookByOutcome(ids, await openSingles(prisma, ids));
+    const cur = currentMarketOdds(m.event, m, now);
+    books.push({
+      marketId: m.id,
+      market: marketTitle(m.type as MarketTypeName, m.lineX100),
+      eventId: m.event.id,
+      event: eventTitle(m.event),
+      startsAt: m.event.startsAt,
+      handleCents: book.handleCents,
+      worstNetCents: book.worstNetCents,
+      outcomes: book.outcomes.map((o) => {
+        const s = m.selections.find((x) => x.id === o.selectionId)!;
+        return {
+          ...o,
+          label: s.label,
+          oddMilli: cur.odds[s.id] ?? s.oddMilli,
+          shiftBps: s.shiftBps,
+        };
+      }),
+    });
+  }
+  return books.sort((a, b) => a.worstNetCents - b.worstNetCents).slice(0, take);
+}
+
+/** Apostadores com o limite cortado pelo perfil (fase 18), e as regras em vigor. */
+export async function riskProfiles(now: Date) {
+  const rules = await riskRules(prisma);
+  const since = new Date(now.getTime() - rules.profileWindowDays * DAY);
+  const rows = await prisma.bet.groupBy({
+    by: ["userId"],
+    where: { settledAt: { gte: since } },
+    _count: true,
+    _sum: { stakeCents: true, returnCents: true },
+  });
+  const partial = await partialCashOuts(since);
+  const flagged: { userId: string; profile: RiskProfile; bets: number; limitCents: number }[] = [];
+  for (const r of rows) {
+    const staked = r._sum.stakeCents ?? 0;
+    const profile = riskProfile(
+      {
+        settledBets: r._count,
+        stakedCents: staked,
+        netCents: (r._sum.returnCents ?? 0) + (partial.get(r.userId) ?? 0) - staked,
+      },
+      rules,
+    );
+    if (profile.tier !== "NORMAL")
+      flagged.push({
+        userId: r.userId,
+        profile,
+        bets: r._count,
+        limitCents: marketLimitCents(rules, profile),
+      });
+  }
+  flagged.sort((a, b) => b.profile.roiBps - a.profile.roiBps);
+  const top = flagged.slice(0, 10);
+  const names = await prisma.user.findMany({
+    where: { id: { in: top.map((f) => f.userId) } },
+    select: { id: true, name: true, email: true },
+  });
+  const nameOf = new Map(names.map((n) => [n.id, n]));
+  return { rules, flagged: top.map((f) => ({ ...f, user: nameOf.get(f.userId) ?? null })) };
 }

@@ -318,6 +318,8 @@ model Selection {
   oddMilli    Int
   /// Probabilidade "justa" (sem margem) que gerou a odd. Não é valor monetário.
   probability Float
+  /// Fase 18 (D45): deslocamento da odd pelo dinheiro apostado, em pontos-base sobre a odd do modelo (−500 = 5% menor).
+  shiftBps    Int             @default(0)
   result      SelectionResult @default(PENDING)
   sortOrder   Int             @default(0)
 

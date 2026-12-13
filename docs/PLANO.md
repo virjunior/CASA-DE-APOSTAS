@@ -34,7 +34,7 @@ Decisões e o motivo de cada uma: [DECISOES.md](DECISOES.md).
 | 16b | **Central de jogos:** carrossel de destaques com odds e fundo interativo, chips de esporte, odds horizontais, abas Ao vivo/Próximos, logado cai direto na central (ver "Fase 16b") | telas aprovadas no navegador; E2E e contraste AA verdes | ✅ 12/12/2026 · 1f16c4b |
 | 16c | **Cassino:** roleta, blackjack, crash, mines (slot depois), sorteio no servidor com provably fair, mesmos limites de jogo responsável (ver "Fase 16c") | RTP testado no Vitest; limites bloqueiam o cassino; telas aprovadas | ✅ 12/12/2026 · 641e56b (roleta, blackjack, crash, mines, GGR/RTP no admin, margem no `Setting`; D31, D32, D37). Caça-níquel em 12/12/2026 (D39); plinko, som e vitrine em 12/12/2026 (D41) |
 | 17 | **Deploy** (Neon + Vercel) + README com prints, GIF, diagrama; usuários demo e admin | link público funcionando | ✅ 13/12/2026 · 6e26580: no ar em https://crava-bet.vercel.app desde 12/12/2026 (`140fd41`); README e contas demo (D38); todas as migrações no Neon; login com Google e +18 (D42, D43); rate limit e PageSpeed conferidos no site (D44) |
-| 18 | **Risco ativo:** resultado líquido da casa por desfecho de cada mercado (não só a exposição bruta que o /admin/risco já mostra); odd que se move sozinha quando o dinheiro pesa de um lado (dentro de um teto, D04 continua valendo); limite de aposta por mercado e por apostador, com "perfil" que reduz o limite de quem ganha muito; atraso de aceite no ao vivo | domínio no Vitest (movimento de odd, limites); painel no admin aprovado | ⬜ |
+| 18 | **Risco ativo:** resultado líquido da casa por desfecho de cada mercado (não só a exposição bruta que o /admin/risco já mostra); odd que se move sozinha quando o dinheiro pesa de um lado (dentro de um teto, D04 continua valendo); limite de aposta por mercado e por apostador, com "perfil" que reduz o limite de quem ganha muito; atraso de aceite no ao vivo | domínio no Vitest (movimento de odd, limites); painel no admin aprovado | ✅ 13/12/2026 (D45; migração no Neon pendente, ver "Migrações pendentes no Neon") |
 | 19 | **Depósito e saque simulados:** Pix fictício (QR e copia-e-cola de mentira, aviso de demonstração), confirmação por webhook assinado (HMAC) e idempotente, saque em fila com aprovação no admin e conciliação; só créditos fictícios, nada de gateway real | webhook repetido não credita duas vezes (teste); fila de saque com AuditLog | ⬜ |
 | 20 | **Login em duas etapas** (plugin `twoFactor` do Better Auth: app autenticador + códigos de recuperação) | E2E do cadastro com 2FA | ⬜ |
 
@@ -276,6 +276,20 @@ o `.gitignore`).
   cron depois do deploy; para não esperar, rodar `pnpm db:demo` com o `DATABASE_URL` do Neon (mesmo jeito das
   migrações acima).
 - [x] README com prints, GIF e diagrama (`docs/readme/`, capturados com a conta demo: nenhum dado pessoal).
+
+## Migrações pendentes no Neon (fases 18–20, feitas de madrugada sem o usuário)
+
+O build da Vercel não roda `migrate`. Antes de mandar o código para o GitHub (o deploy vem junto), rodar no
+**SQL Editor** do Neon, na ordem, como nas migrações do cassino. Cada bloco aplica a mudança e registra a migração
+em `_prisma_migrations` com o SHA-256 do `migration.sql`, para o `migrate deploy` não repetir.
+
+**Fase 18 — `20261213040000_risk_odds_shift`**
+```sql
+ALTER TABLE "Selection" ADD COLUMN "shiftBps" INTEGER NOT NULL DEFAULT 0;
+INSERT INTO "_prisma_migrations" (id, checksum, finished_at, migration_name, started_at, applied_steps_count)
+VALUES (gen_random_uuid()::text, '58d816a225ea40e06bf16ec421e33b5052b2a27eb2feb72f8c87cb98444d1963', now(),
+        '20261213040000_risk_odds_shift', now(), 1);
+```
 
 ## Fase 16: onde parou (12/12/2026)
 

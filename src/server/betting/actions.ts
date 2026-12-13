@@ -12,6 +12,8 @@ import type { Block } from "@/server/domain/responsible/limits";
 import { notifyBlock, responsibleGuard } from "@/server/responsible/responsible";
 import { placeBets, type PlaceResult } from "./place";
 import { hit, requestIp, RULES } from "@/server/security/rate-limit";
+import { eventStatusAt } from "@/server/domain/events/status";
+import { riskRules } from "@/server/risk/risk";
 
 const cents = z.number().int().positive().max(100_000_000);
 const odd = z.number().int().min(1000).max(10_000_000);
@@ -45,6 +47,7 @@ export async function placeBetAction(raw: unknown): Promise<PlaceBetResult> {
   if (!session) return { ok: false, code: "AUTH" };
   if (!(await hit(prisma, `bet:${session.user.id}`, RULES.bet))) return { ok: false, code: "RATE" };
   const { bet, ...rest } = parsed.data;
+  await liveDelay(rest.selections.map((s) => s.selectionId));
   const now = new Date();
   const result = await placeBets(
     prisma,
@@ -59,6 +62,41 @@ export async function placeBetAction(raw: unknown): Promise<PlaceBetResult> {
     refresh();
   }
   return result;
+}
+
+/**
+ * Atraso de aceite no ao vivo (fase 18, D45): com alguma seleção ao vivo, espera alguns segundos antes de conferir
+ * odds e mercado. Se saiu gol ou a odd mudou nesse meio-tempo, a conferência normal recusa (CLOSED/ODDS_CHANGED):
+ * é o que impede apostar num lance que a pessoa já viu e a casa ainda não.
+ */
+async function liveDelay(selectionIds: string[]) {
+  const rules = await riskRules(prisma);
+  if (rules.liveDelaySeconds <= 0) return;
+  const rows = await prisma.selection.findMany({
+    where: { id: { in: selectionIds } },
+    select: {
+      market: {
+        select: {
+          event: {
+            select: {
+              startsAt: true,
+              status: true,
+              competition: { select: { sport: { select: { slug: true } } } },
+            },
+          },
+        },
+      },
+    },
+  });
+  const now = new Date();
+  const live = rows.some(
+    ({ market: { event: e } }) =>
+      eventStatusAt(
+        { startsAt: e.startsAt, status: e.status, sportSlug: e.competition.sport.slug },
+        now,
+      ) === "LIVE",
+  );
+  if (live) await new Promise((r) => setTimeout(r, rules.liveDelaySeconds * 1000));
 }
 
 const cashOutSchema = z.object({

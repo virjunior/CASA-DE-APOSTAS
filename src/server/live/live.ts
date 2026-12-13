@@ -5,6 +5,7 @@
 import type { SportSlug } from "@/server/domain/events/status";
 import { eventStatusAt } from "@/server/domain/events/status";
 import { liveMarketOdds, type LiveMarketOdds } from "@/server/domain/live/odds";
+import { applyShift } from "@/server/domain/risk/move";
 import {
   buildTimeline,
   liveStateAt,
@@ -28,7 +29,8 @@ export type LiveMarketLike = {
   lineX100: number | null;
   marginBps: number;
   status: string;
-  selections: { id: string; code: string; oddMilli: number }[];
+  /** `shiftBps`: deslocamento pelo dinheiro apostado (fase 18, D45), aplicado por cima da odd do modelo. */
+  selections: { id: string; code: string; oddMilli: number; shiftBps: number }[];
 };
 
 // A linha do tempo é pura e só depende do evento: guarda as últimas, para não refazer a cada leitura.
@@ -92,6 +94,18 @@ export function liveStateFor(ev: LiveEventLike, now: Date): LiveState | null {
  * andamento, mercado sem modelo ao vivo e evento encerrado ficam fechados.
  */
 export function currentMarketOdds(ev: LiveEventLike, m: LiveMarketLike, now: Date): LiveMarketOdds {
+  const base = modelMarketOdds(ev, m, now);
+  const shift = new Map(m.selections.map((s) => [s.id, s.shiftBps]));
+  return {
+    ...base,
+    odds: Object.fromEntries(
+      Object.entries(base.odds).map(([id, o]) => [id, applyShift(o, shift.get(id) ?? 0)]),
+    ),
+  };
+}
+
+/** Odds do modelo, sem o deslocamento do dinheiro: a base para recalcular o deslocamento. */
+export function modelMarketOdds(ev: LiveEventLike, m: LiveMarketLike, now: Date): LiveMarketOdds {
   const status = eventStatusAt(
     { startsAt: ev.startsAt, status: ev.status, sportSlug: ev.competition.sport.slug },
     now,

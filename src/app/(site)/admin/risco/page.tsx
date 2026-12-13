@@ -5,7 +5,8 @@ import { connection } from "next/server";
 import { formatCredits, formatKickoff, formatOdd } from "@/lib/format";
 import { personLabel } from "@/lib/demo";
 import { getAdmin } from "@/server/admin/access";
-import { risk } from "@/server/admin/queries";
+import { risk, riskBook, riskProfiles } from "@/server/admin/queries";
+import { TIER_LABEL } from "@/server/domain/risk/limits";
 
 export default function Page() {
   return (
@@ -20,7 +21,8 @@ async function Content() {
   const admin = await getAdmin();
   if (!admin) return null;
   const now = new Date();
-  const r = await risk(now);
+  const [r, books, profiles] = await Promise.all([risk(now), riskBook(now), riskProfiles(now)]);
+  const rules = profiles.rules;
 
   return (
     <main className="flex flex-col gap-8">
@@ -31,6 +33,131 @@ async function Content() {
           <span className="tabular font-mono text-fg">{formatCredits(r.totalLiabilityCents)}</span>
         </p>
       </header>
+
+      <section aria-labelledby="livro" className="flex flex-col gap-3">
+        <h2 id="livro" className="font-display text-xl font-semibold uppercase">
+          Resultado da casa por desfecho
+        </h2>
+        <p className="text-sm text-fg-muted">
+          Para cada resultado possível, quanto a casa ganha ou perde se ele sair, com as apostas
+          simples abertas do mercado. A odd de quem recebe dinheiro demais cai sozinha (no máximo{" "}
+          {pctBps(rules.moveCapBps)}) e a dos outros sobe, sem a margem diminuir. Piores mercados
+          primeiro.
+        </p>
+        {books.length ? (
+          <ul className="flex flex-col gap-4" data-testid="risk-book">
+            {books.map((b) => (
+              <li key={b.marketId} className="rounded-md border border-line">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-2">
+                  <span>
+                    <Link href={`/evento/${b.eventId}`} className="font-medium hover:underline">
+                      {b.event}
+                    </Link>
+                    <span className="text-fg-muted"> · {b.market}</span>
+                  </span>
+                  <span className="text-sm text-fg-muted">
+                    apostado{" "}
+                    <span className="tabular font-mono text-fg">
+                      {formatCredits(b.handleCents)}
+                    </span>
+                  </span>
+                </div>
+                <div
+                  className="overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  role="region"
+                  aria-label={`Livro de ${b.event}`}
+                  tabIndex={0}
+                >
+                  <table className="w-full min-w-xl text-sm">
+                    <thead>
+                      <tr className="text-left text-fg-muted">
+                        <th scope="col" className="px-4 py-2 font-normal">
+                          Se sair
+                        </th>
+                        <th scope="col" className="px-4 py-2 text-right font-normal">
+                          Odd agora
+                        </th>
+                        <th scope="col" className="px-4 py-2 text-right font-normal">
+                          Apostado
+                        </th>
+                        <th scope="col" className="px-4 py-2 text-right font-normal">
+                          Casa paga
+                        </th>
+                        <th scope="col" className="px-4 py-2 text-right font-normal">
+                          Resultado da casa
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {b.outcomes.map((o) => (
+                        <tr key={o.selectionId} className="border-t border-line">
+                          <th scope="row" className="px-4 py-2 text-left font-medium">
+                            {o.label}
+                          </th>
+                          <td className="px-4 py-2 text-right tabular font-mono">
+                            {formatOdd(o.oddMilli)}
+                            <Shift bps={o.shiftBps} />
+                          </td>
+                          <td className="px-4 py-2 text-right tabular font-mono">
+                            {formatCredits(o.handleCents)}
+                          </td>
+                          <td className="px-4 py-2 text-right tabular font-mono">
+                            {formatCredits(o.payoutCents)}
+                          </td>
+                          <td
+                            className={`px-4 py-2 text-right tabular font-mono font-semibold ${o.netCents < 0 ? "text-down" : "text-up"}`}
+                          >
+                            {o.netCents > 0 ? "+" : ""}
+                            {formatCredits(o.netCents)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-fg-muted">Nenhuma aposta simples aberta nos mercados de resultado.</p>
+        )}
+      </section>
+
+      <section aria-labelledby="perfis" className="flex flex-col gap-3" data-testid="risk-profiles">
+        <h2 id="perfis" className="font-display text-xl font-semibold uppercase">
+          Limites por perfil
+        </h2>
+        <p className="text-sm text-fg-muted">
+          Cada apostador pode pôr até {formatCredits(rules.maxStakePerMarketCents)} por mercado. Com{" "}
+          {rules.profileMinBets} apostas ou mais em {rules.profileWindowDays} dias, quem lucra{" "}
+          {pctBps(rules.watchRoiBps)} do apostado fica “{TIER_LABEL.WATCH}” (
+          {pctBps(rules.watchFactorBps)} do limite) e quem lucra {pctBps(rules.sharpRoiBps)} fica “
+          {TIER_LABEL.SHARP}” ({pctBps(rules.sharpFactorBps)}). A casa paga no máximo{" "}
+          {formatCredits(rules.maxLiabilityPerSelectionCents)} por seleção nas simples, e a aposta
+          ao vivo espera {rules.liveDelaySeconds} s antes de ser aceita.
+        </p>
+        {profiles.flagged.length ? (
+          <ol className="flex flex-col rounded-md border border-line">
+            {profiles.flagged.map((f) => (
+              <li
+                key={f.userId}
+                className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 border-b border-line px-4 py-2 last:border-b-0"
+              >
+                <span className="min-w-0 truncate">
+                  {f.user ? personLabel(f.user, admin.demo, " · ") : f.userId}
+                </span>
+                <span className="text-sm text-fg-muted">
+                  {TIER_LABEL[f.profile.tier]} · lucro {pctBps(f.profile.roiBps)} em {f.bets}{" "}
+                  apostas · limite{" "}
+                  <span className="tabular font-mono text-fg">{formatCredits(f.limitCents)}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-fg-muted">Ninguém com limite reduzido no período.</p>
+        )}
+      </section>
 
       <section aria-labelledby="exposicao" className="flex flex-col gap-3">
         <h2 id="exposicao" className="font-display text-xl font-semibold uppercase">
@@ -152,5 +279,20 @@ async function Content() {
         )}
       </section>
     </main>
+  );
+}
+
+const pctBps = (bps: number) =>
+  `${(bps / 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+
+/** Deslocamento da odd pelo dinheiro: seta e sinal, além da cor. */
+function Shift({ bps }: { bps: number }) {
+  if (!bps) return null;
+  const down = bps < 0;
+  return (
+    <span className={`ml-2 text-xs ${down ? "text-down" : "text-up"}`}>
+      <span aria-hidden>{down ? "▼" : "▲"}</span>
+      <span className="sr-only">{down ? "caiu" : "subiu"}</span> {pctBps(Math.abs(bps))}
+    </span>
   );
 }

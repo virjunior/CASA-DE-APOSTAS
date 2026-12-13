@@ -3,7 +3,8 @@ import { prisma } from "@/server/db/prisma";
 import { eventStatusAt } from "@/server/domain/events/status";
 import { currentMarketOdds } from "@/server/live/live";
 
-export type OddsSnapshot = Record<string, { oddMilli: number; open: boolean }>;
+/** `live`: o jogo está ao vivo (a aposta passa pelo atraso de aceite, fase 18). */
+export type OddsSnapshot = Record<string, { oddMilli: number; open: boolean; live?: boolean }>;
 
 /** Odds atuais das seleções do bilhete: GET /api/odds?ids=a,b,c. Seleção que sumiu volta como fechada. */
 export async function GET(req: NextRequest) {
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest) {
               lineX100: true,
               marginBps: true,
               status: true,
-              selections: { select: { id: true, code: true, oddMilli: true } },
+              selections: { select: { id: true, code: true, oddMilli: true, shiftBps: true } },
               event: {
                 select: {
                   id: true,
@@ -57,6 +58,7 @@ export async function GET(req: NextRequest) {
     out[r.id] = {
       oddMilli: cur.odds[r.id] ?? r.oddMilli,
       open: cur.open && r.result === "PENDING" && (st === "SCHEDULED" || st === "LIVE"),
+      live: st === "LIVE",
     };
   }
   return Response.json(out, { headers: { "Cache-Control": "no-store" } });

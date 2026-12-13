@@ -22,6 +22,7 @@ import { currentMarketOdds } from "@/server/live/live";
 import { BUILDER_ERRORS } from "@/server/domain/betting/builder";
 import { builderQuoteFromRows, builderSelectionInclude } from "./builder";
 import { InsufficientFundsError, lockWallet, postEntry, type Tx } from "@/server/wallet/wallet";
+import { checkRiskLimits, rebalanceMarkets, riskRules } from "@/server/risk/risk";
 
 export type PlaceInput = {
   requestId: string;
@@ -42,6 +43,8 @@ export type PlaceResult =
   | { ok: false; code: "INSUFFICIENT_FUNDS" | "BLOCKED" }
   | { ok: false; code: "BUILDER"; message: string }
   | { ok: false; code: "LIMIT"; block: GuardBlock }
+  /** Limite da casa (fase 18, D45): por mercado, por seleção ou pelo perfil do apostador. */
+  | { ok: false; code: "RISK"; message: string }
   | { ok: false; code: SlipError["code"]; message: string };
 
 /** Erro que aborta a transação levando uma resposta pronta. */
@@ -183,6 +186,29 @@ export async function placeBets(
         const block = guard ? await guard(tx, userId, total, now) : null;
         if (block) throw new Abort({ ok: false, code: "LIMIT", block });
 
+        // Limites da casa (fase 18): por mercado e perfil do apostador, e pagamento máximo por seleção.
+        const rules = await riskRules(tx);
+        const riskBlock = await checkRiskLimits(
+          tx,
+          userId,
+          drafts.map((d) => ({
+            kind: d.kind,
+            stakeCents: d.quote.stakeCents,
+            potentialReturnCents: d.quote.potentialReturnCents,
+            selectionIds: d.legs.map((l) => l.selectionId),
+          })),
+          rows.map((r) => ({
+            id: r.id,
+            label: r.label,
+            marketId: r.marketId,
+            type: r.market.type,
+            lineX100: r.market.lineX100,
+          })),
+          rules,
+          now,
+        );
+        if (riskBlock) throw new Abort({ ok: false, code: "RISK", message: riskBlock.message });
+
         const created: { id: string; stakeCents: number; potentialReturnCents: number }[] = [];
         for (const [i, d] of drafts.entries()) {
           const bet = await tx.bet.create({
@@ -212,6 +238,13 @@ export async function placeBets(
           });
           created.push(bet);
         }
+        // O dinheiro novo mexe nas odds dos mercados (a próxima pessoa já vê a odd nova).
+        await rebalanceMarkets(
+          tx,
+          rows.map((r) => r.marketId),
+          rules,
+          now,
+        );
         return summary(created);
       },
       { maxWait: 15_000, timeout: 15_000 },
