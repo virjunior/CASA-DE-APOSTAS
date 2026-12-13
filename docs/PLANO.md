@@ -247,7 +247,19 @@ o `.gitignore`).
   `_prisma_migrations` com o SHA-256 do `migration.sql` (`Get-FileHash`), para o `migrate deploy` não repetir.
 - [x] Liquidação: roda ao abrir Apostas/Extrato + cron diário (`/api/cron/sync`); 1×/dia basta.
 - [x] Jogos de fornecedor (Aviator, Fortune Tiger, ao vivo): fora do projeto, motivo em D40.
-- [ ] Cadastro pelo Google: ligar só com a checagem de +18 (hoje o hook só cobre e-mail/senha, D28). Google não configurado.
+- [ ] Cadastro pelo Google: ligar só com a checagem de +18 (hoje o hook só cobre e-mail/senha, D28). **Onde parou
+  (12/12/2026):** no Google Cloud o usuário criou o projeto e a tela de consentimento (Externo, status "Testando").
+  O "Publicar app" pede página inicial + Política de Privacidade: a página `/privacidade` foi criada (`75d13af`),
+  e só vale depois do push. Próximos passos:
+  1. Google Auth Platform → **Branding**: página inicial `https://crava-bet.vercel.app`, privacidade
+     `https://crava-bet.vercel.app/privacidade`, domínio autorizado `crava-bet.vercel.app` → Salvar.
+  2. **Público-alvo** → Publicar app.
+  3. **Clientes** → Criar cliente → Aplicativo da Web. Origens `https://crava-bet.vercel.app` e `http://localhost:3000`;
+     redirecionamento `https://crava-bet.vercel.app/api/auth/callback/google` e
+     `http://localhost:3000/api/auth/callback/google`.
+  4. Vercel → Settings → Environment Variables: `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` (Sensitive) → Redeploy.
+  5. Do nosso lado: checagem de +18 no primeiro acesso pelo Google, antes de abrir a carteira.
+  O usuário quer que o Claude faça os passos 1–4 no navegador: abrir conversa nova com o Claude in Chrome ligado.
 - [x] `pnpm audit --prod`: nenhuma vulnerabilidade (12/12/2026).
 - [x] No site publicado: HTTPS, HSTS e CSP ok; cron sem segredo dá 401; cadastro/sessão ok.
 - [ ] Rate limit de produção e Lighthouse no site publicado.
