@@ -784,7 +784,7 @@ segredos).
 | CodeQL, configuração padrão (semanal) | ligado | JavaScript/TypeScript |
 | Licença | "todos os direitos reservados", só consulta | portfólio, não projeto aberto |
 | **CI (GitHub Actions)** | **adicionado aqui** | ver abaixo |
-| Ruleset na `main`: bloquear force push e exclusão | sugerido ao usuário (clique dele) | um `push --force` errado apaga o histórico |
+| Ruleset `proteger-main`: bloqueia force push e exclusão da `main` | ligado pelo usuário em 13/12/2026 | um `push --force` errado apaga o histórico |
 | Private vulnerability reporting | sugerido ao usuário (clique dele) | falha reportada em particular, não em issue pública |
 | Dependabot version updates | recusado | um PR por biblioteca nova: barulho demais para portfólio |
 | Padrões genéricos de segredo e checagem de validade | recusado | costumam pedir o Secret Protection pago; o push protection cobre o principal |
