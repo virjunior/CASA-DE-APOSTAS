@@ -2,7 +2,7 @@
 
 Contexto do projeto para retomar entre sessões. Regras gerais de comportamento estão no CLAUDE.md global.
 
-**Plano e status das fases:** [docs/PLANO.md](docs/PLANO.md) · **Decisões:** [docs/DECISOES.md](docs/DECISOES.md)
+**Plano e status das fases:** [docs/PLANO.md](docs/PLANO.md) · **Decisões:** [docs/DECISOES.md](docs/DECISOES.md)  · **Estudo:** [docs/COMO-A-CASA-GANHA.md](docs/COMO-A-CASA-GANHA.md)
 
 ## Como trabalhar aqui
 
