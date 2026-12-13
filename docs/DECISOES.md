@@ -591,3 +591,19 @@ sai em texto no `role="status"`.
 vem das constantes do domínio; crash e mines leem a margem do `Setting` (dinâmico, em Suspense). Destaque de ganho no
 caça-níquel (casa acesa, ícone pulando) com no máximo 3 repetições de animação (WCAG 2.2.2) e só com movimento
 permitido.
+
+## D42 — +18 também no cadastro pelo Google (13/12/2026)
+
+O Google não informa a idade. Em vez de uma tela extra depois do login, a mesma caixa "Tenho 18 anos ou mais" do
+`/cadastro` vale para o botão do Google: sem ela marcada, o botão aponta o erro e não sai da página. Marcada, a
+confirmação vai no `additionalData` do `signIn.social`, que o Better Auth guarda no estado do OAuth e devolve na volta
+(`getOAuthState()`).
+
+No servidor, o `databaseHooks.user.create.before` só deixa nascer conta por dois caminhos (`mayCreateUser`, testado):
+`/sign-up/email` (a caixa já é conferida no hook `before`) e `/callback/:id` com `adult: true` no estado. Qualquer
+outro caminho que crie usuário (ex.: login por `idToken`) é recusado. Recusado, o Better Auth redireciona para o
+`errorCallbackURL` (`/cadastro`) com `?error=ADULT_REQUIRED`, e a tela explica o que fazer.
+
+No `/entrar` o botão do Google não manda a confirmação: quem já tem conta entra direto; quem não tem cai no
+`/cadastro` com o aviso. Mesmo nível de confiança da caixa do e-mail (é autodeclaração, como em todo o projeto).
+Não testado ponta a ponta no local: as chaves do Google estão só na Vercel. Conferir no site publicado.

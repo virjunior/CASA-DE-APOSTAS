@@ -56,3 +56,12 @@ export function authErrorMessage(
   if (code === "INVALID_EMAIL") return "Confira o e-mail: falta algo no endereço.";
   return "Não deu para concluir agora. Tente de novo em instantes.";
 }
+
+/** Mensagem para o `?error=` com que o Better Auth devolve um login pelo Google recusado. */
+export function oauthErrorMessage(code: string | null | undefined): string | null {
+  if (!code) return null;
+  if (code === "ADULT_REQUIRED")
+    return "Para criar conta com o Google, marque a confirmação de 18 anos abaixo e toque em “Continuar com o Google” de novo.";
+  if (code === "access_denied") return "O login com o Google foi cancelado.";
+  return "Não deu para entrar com o Google agora. Tente de novo em instantes.";
+}

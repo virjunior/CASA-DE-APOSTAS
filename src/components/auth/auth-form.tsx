@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState, type FormEvent } from "react";
+import { Suspense, useId, useState, type FormEvent } from "react";
+import { OAuthError } from "@/components/auth/oauth-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,6 +43,31 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
     }
     router.push(to);
     router.refresh();
+  }
+
+  // Google: no cadastro, a mesma caixa de +18 vale para ele, e a confirmação vai junto para o servidor, que
+  // recusa criar conta sem ela. No /entrar não vai: quem já tem conta entra; conta nova volta para o
+  // /cadastro com o aviso (?error=ADULT_REQUIRED).
+  async function googleSignIn() {
+    setFormError(null);
+    const adult =
+      signup && (document.getElementById(`${id}-adult`) as HTMLInputElement | null)?.checked;
+    if (signup && !adult) {
+      setErrors((prev) => ({ ...prev, adult: "Confirme que tem 18 anos ou mais." }));
+      document.getElementById(`${id}-adult`)?.focus();
+      return;
+    }
+    setPending(true);
+    const { error } = await authClient.signIn.social({
+      provider: "google",
+      callbackURL: "/esportes",
+      errorCallbackURL: "/cadastro",
+      ...(adult ? { additionalData: { adult: true } } : {}),
+    });
+    if (error) {
+      setPending(false);
+      setFormError(authErrorMessage(error));
+    }
   }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -98,6 +124,11 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
 
   return (
     <div className="flex flex-col gap-6">
+      {googleEnabled && (
+        <Suspense fallback={null}>
+          <OAuthError />
+        </Suspense>
+      )}
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
         {signup && (
           <div className="flex flex-col gap-2">
@@ -179,9 +210,8 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
             type="button"
             variant="outline"
             size="lg"
-            onClick={() =>
-              authClient.signIn.social({ provider: "google", callbackURL: "/esportes" })
-            }
+            disabled={pending}
+            onClick={googleSignIn}
           >
             Continuar com o Google
           </Button>

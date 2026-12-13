@@ -4,11 +4,12 @@
  */
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import { APIError, createAuthMiddleware, getOAuthState, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { prisma } from "@/server/db/prisma";
 import { DEMO_LOCKED_MESSAGE, isDemoEmail } from "@/lib/demo";
 import { openWallet } from "@/server/wallet/wallet";
+import { mayCreateUser, OAUTH_CALLBACK_PATH } from "./adult-gate";
 
 const googleId = process.env.GOOGLE_CLIENT_ID;
 const googleSecret = process.env.GOOGLE_CLIENT_SECRET;
@@ -82,6 +83,19 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
+        // +18 também no Google: a tela manda `additionalData: { adult: true }` no login social, e a conta
+        // só nasce na volta do Google se a confirmação veio junto. Recusado, o Better Auth redireciona para o
+        // `errorCallbackURL` com `?error=ADULT_REQUIRED`.
+        before: async (_user, ctx) => {
+          const path = ctx?.path;
+          const state = path === OAUTH_CALLBACK_PATH ? await getOAuthState() : null;
+          if (!mayCreateUser(path, state)) {
+            throw new APIError("BAD_REQUEST", {
+              code: "ADULT_REQUIRED",
+              message: "Confirme que tem 18 anos ou mais.",
+            });
+          }
+        },
         after: async (user) => {
           await openWallet(prisma, user.id);
         },

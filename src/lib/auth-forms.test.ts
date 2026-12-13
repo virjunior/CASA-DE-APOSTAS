@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { authErrorMessage, fieldErrors, signInSchema, signUpSchema } from "./auth-forms";
+import {
+  authErrorMessage,
+  fieldErrors,
+  oauthErrorMessage,
+  signInSchema,
+  signUpSchema,
+} from "./auth-forms";
 
 describe("signUpSchema", () => {
   const ok = {
@@ -49,5 +55,18 @@ describe("authErrorMessage", () => {
     expect(authErrorMessage({ status: 429 })).toMatch(/Muitas tentativas/);
     expect(authErrorMessage({ code: "QUALQUER" })).toMatch(/Tente de novo/);
     expect(authErrorMessage(null)).toMatch(/Tente de novo/);
+  });
+});
+
+describe("oauthErrorMessage", () => {
+  it("sem erro na URL, sem aviso", () => {
+    expect(oauthErrorMessage(null)).toBeNull();
+    expect(oauthErrorMessage("")).toBeNull();
+  });
+
+  it("explica o +18 e o cancelamento; o resto vira genérico", () => {
+    expect(oauthErrorMessage("ADULT_REQUIRED")).toMatch(/18 anos/);
+    expect(oauthErrorMessage("access_denied")).toMatch(/cancelado/);
+    expect(oauthErrorMessage("invalid_code")).toMatch(/Tente de novo/);
   });
 });
