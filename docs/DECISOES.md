@@ -616,3 +616,29 @@ texto (conferido em `oauth2/link-account.mjs` da 1.7.30). Como o site só usa o 
 os `databaseHooks.account.create/update.before` trocam as três por `null` (`withoutOAuthTokens`, testado). Num
 vazamento do banco, não há chave do Google para levar. A página de Privacidade diz isso. Se um dia o site precisar
 chamar uma API do Google em nome do usuário, trocar por `encryptOAuthTokens` e cifrar o `idToken` à mão.
+
+## D44 — PageSpeed no site publicado e o erro #418 que só os robôs veem (13/12/2026)
+
+PageSpeed Insights (celular), medido em pagespeed.web.dev porque a cota anônima da API estava esgotada:
+
+| Tela | Desempenho | Acessib. | Boas práticas | SEO | FCP / LCP | TBT | CLS |
+|---|---|---|---|---|---|---|---|
+| `/` | 100 | 100 | 96 | 100 | 0,9 s / 0,9 s | 0 ms | 0 |
+| `/esportes/futebol` | 99 | 100 | 100 | 100 | 1,0 s / 1,0 s | 140 ms | 0 |
+
+Confirma o que a D36 suspeitava: os 70 de desempenho medidos neste PC eram efeito do Kaspersky.
+
+Os 96 de boas práticas na `/` são o erro React #418 (hidratação) no console. **Só aparece com user agent de robô**
+(`Chrome-Lighthouse`, Googlebot etc.), em `/` e `/cassino`; navegador normal nunca dá o erro. Causa, conferida passo a
+passo:
+- o Next trata esses user agents como `htmlLimitedBots`: o servidor manda a página inteira de uma vez, sem a casca
+  do PPR, e o cliente hidrata esperando esse formato (`isBot` em `root-error-boundary.js`);
+- localmente (`next build` + `next start`) isso funciona: o robô recebe outro HTML (7 trechos pendentes em vez de 10)
+  e não há erro;
+- na Vercel, a resposta vem do cache da CDN (`x-vercel-cache: HIT`), que é a mesma casca servida às pessoas. O
+  cliente em modo robô hidrata a casca errada e dá o #418.
+
+É do par Next + cache da Vercel, não do nosso código. Ninguém de carne e osso é afetado. O robô também não perde
+conteúdo, porque no modo robô o Next guarda o HTML original quando a hidratação falha (`GracefulDegradeBoundary`).
+Decisão: não mexer. Mudar `htmlLimitedBots` não resolve, porque o cliente usa a lista fixa dele. Reavaliar quando
+o Next atualizar.
