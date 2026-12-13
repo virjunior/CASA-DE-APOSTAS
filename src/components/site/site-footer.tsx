@@ -3,6 +3,7 @@ import Link from "next/link";
 const LINKS = [
   { href: "/como-funcionam-as-odds", label: "Como funcionam as odds" },
   { href: "/jogo-responsavel", label: "Jogo responsável" },
+  { href: "/privacidade", label: "Privacidade" },
 ];
 
 /** Rodapé curto. O espaço de baixo no celular é o da barra de abas, que fica por cima. */
