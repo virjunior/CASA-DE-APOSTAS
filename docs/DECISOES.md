@@ -607,3 +607,12 @@ outro caminho que crie usuário (ex.: login por `idToken`) é recusado. Recusado
 No `/entrar` o botão do Google não manda a confirmação: quem já tem conta entra direto; quem não tem cai no
 `/cadastro` com o aviso. Mesmo nível de confiança da caixa do e-mail (é autodeclaração, como em todo o projeto).
 Não testado ponta a ponta no local: as chaves do Google estão só na Vercel. Conferir no site publicado.
+
+## D43 — Chaves do Google não vão para o banco (13/12/2026)
+
+O Better Auth grava na tabela `Account` as chaves que o Google devolve no login (`accessToken`, `refreshToken`,
+`idToken`), em texto. A opção `account.encryptOAuthTokens` cifra só as duas primeiras: o `idToken` continuaria em
+texto (conferido em `oauth2/link-account.mjs` da 1.7.30). Como o site só usa o login e nunca lê essas chaves depois,
+os `databaseHooks.account.create/update.before` trocam as três por `null` (`withoutOAuthTokens`, testado). Num
+vazamento do banco, não há chave do Google para levar. A página de Privacidade diz isso. Se um dia o site precisar
+chamar uma API do Google em nome do usuário, trocar por `encryptOAuthTokens` e cifrar o `idToken` à mão.

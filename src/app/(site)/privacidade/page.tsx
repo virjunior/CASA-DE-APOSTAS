@@ -30,7 +30,8 @@ export default function Page() {
         <ul className="list-disc space-y-2 pl-5">
           <li>
             <strong className="text-fg">Conta:</strong> nome e e-mail. Entrando com o Google, também
-            a foto do perfil que o Google envia. Nada mais da sua conta Google é lido.
+            a foto do perfil que o Google envia. Nada mais da sua conta Google é lido, e as chaves
+            de acesso que o Google devolve no login não são guardadas.
           </li>
           <li>
             <strong className="text-fg">Senha:</strong> só para quem cria conta com e-mail, e
@@ -73,7 +74,7 @@ export default function Page() {
         </p>
       </Section>
 
-      <p className="text-sm text-fg-muted">Atualizada em 12/12/2026.</p>
+      <p className="text-sm text-fg-muted">Atualizada em 13/12/2026.</p>
     </main>
   );
 }

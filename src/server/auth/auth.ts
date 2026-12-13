@@ -10,6 +10,7 @@ import { prisma } from "@/server/db/prisma";
 import { DEMO_LOCKED_MESSAGE, isDemoEmail } from "@/lib/demo";
 import { openWallet } from "@/server/wallet/wallet";
 import { mayCreateUser, OAUTH_CALLBACK_PATH } from "./adult-gate";
+import { withoutOAuthTokens } from "./oauth-tokens";
 
 const googleId = process.env.GOOGLE_CLIENT_ID;
 const googleSecret = process.env.GOOGLE_CLIENT_SECRET;
@@ -100,6 +101,11 @@ export const auth = betterAuth({
           await openWallet(prisma, user.id);
         },
       },
+    },
+    // Chaves do Google nunca vão para o banco: o site não as usa depois do login (D43).
+    account: {
+      create: { before: async (account) => ({ data: withoutOAuthTokens(account) }) },
+      update: { before: async (account) => ({ data: withoutOAuthTokens(account) }) },
     },
   },
   plugins: [nextCookies()], // precisa ser o último
